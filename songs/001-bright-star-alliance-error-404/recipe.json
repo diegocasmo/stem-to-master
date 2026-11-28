@@ -1970,6 +1970,103 @@
     },
     "reference_tone": 5.47
    }
+  },
+  {
+   "move": "attack.masking-cut",
+   "target": "gtr",
+   "outcome": "dropped: did not work",
+   "numbers": {
+    "drum": "snare",
+    "attack": "snare_crack",
+    "before_punch": {
+     "kick_low": 10.78,
+     "kick_tail": -10.96,
+     "kick_click": 3.16,
+     "snare_body": 10.54,
+     "snare_crack": 4.01
+    },
+    "background_db": {
+     "gtr": -31.81,
+     "bass": -40.25,
+     "synths": -39.51,
+     "cymbals": -35.5
+    },
+    "center_hz": 3287.25,
+    "before_peaks_db": {
+     "kick_low": -3.0,
+     "kick_click": -14.7,
+     "snare_body": -3.1,
+     "snare_crack": -13.53
+    },
+    "tried": [
+     {
+      "gain_db": -1.5,
+      "source_lufs_change": -0.27,
+      "outside_attack_changes_db": [
+       -0.04,
+       -0.18
+      ],
+      "master_punch": {
+       "kick_low": 10.74,
+       "kick_tail": -10.93,
+       "kick_click": 3.45,
+       "snare_body": 10.47,
+       "snare_crack": 4.31
+      },
+      "crest_loss_db": {
+       "kick_low": 1.13,
+       "kick_click": 1.12,
+       "snare_body": 2.16,
+       "snare_crack": 3.22
+      },
+      "peaks_db": {
+       "kick_low": -2.93,
+       "kick_click": -14.85,
+       "snare_body": -3.03,
+       "snare_crack": -13.66
+      },
+      "reference_tone": [
+       5.47,
+       5.79
+      ],
+      "width_db": -4.77,
+      "true_peak_db": -1.29
+     },
+     {
+      "gain_db": -3.0,
+      "source_lufs_change": -0.49,
+      "outside_attack_changes_db": [
+       -0.08,
+       -0.36
+      ],
+      "master_punch": {
+       "kick_low": 10.71,
+       "kick_tail": -10.9,
+       "kick_click": 3.69,
+       "snare_body": 10.45,
+       "snare_crack": 4.54
+      },
+      "crest_loss_db": {
+       "kick_low": 1.17,
+       "kick_click": 1.2,
+       "snare_body": 2.19,
+       "snare_crack": 3.42
+      },
+      "peaks_db": {
+       "kick_low": -2.86,
+       "kick_click": -14.97,
+       "snare_body": -2.97,
+       "snare_crack": -13.78
+      },
+      "reference_tone": [
+       5.47,
+       6.19
+      ],
+      "width_db": -4.81,
+      "true_peak_db": -1.3
+     }
+    ]
+   }
   }
  ]
 }

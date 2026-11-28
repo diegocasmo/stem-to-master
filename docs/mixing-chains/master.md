@@ -30,6 +30,14 @@ Goal: reach the profile's loudness at or under -1 dBTP while keeping the kick an
 - **Needed if:** a louder target failed, or none passed.
 - **Worked if:** the first step that passes the crest loss decides the target. It is kept only if its worst crest loss is no worse than the kept master's (or `CREST_LOSS_DB`, if that one failed), every punch measure is within `HOLD_DB` 0.5 dB of the kept master, both punch gates pass and the reference tone (the gate's measure) is no worse. Else the fader goes back and the next quieter target is tried. Loudness is never bought with punch, crest margin or tone.
 
+### attack.masking-cut
+
+- **Why:** more drum attack EQ can brighten the kit without making the hits stand out. A cut on the accompaniment can give an attack room without pushing the drum further into the clipper.
+- **Start:** after master.louder, take the drum with the larger remaining attack prominence deficit (kick click 5 dB, snare crack 7 dB). Among steady guitars, bass, synths and cymbals, find the greatest post-fader power in that drum's attack band in the surrounding hit windows, excluding attack windows. Center a bell on the log-frequency centroid of the geometric mean of the owner's background and the drum's attack power, measured in roughly third-octave bands.
+- **Tool:** `PeakFilter`, Q 1, -1.5 then -3 dB. Keep the chosen master loudness and clip level, re-solving the master drive for each cut.
+- **Worked if:** the smallest cut improves the chosen master attack prominence by at least 0.5 dB; all measured drum prominences, absolute hit peaks and width hold within 0.5 dB; the source's loudness and power below and above the attack band hold within 0.5 dB; reference tone does not worsen, and every master export gate still passes. Otherwise roll back the cut and keep the original master chain.
+- The existing drum attack boosts stay in place. This rule tries a cut rather than another boost when those moves leave an attack deficit.
+
 ## Export gates
 
 `tools/run.py` renders the recipe, writes `renders/mix.wav` (float) and the 24-bit master at the stems' rate, and measures the file written. The master is `master.wav` if every gate passes, else `master-failed-gates.wav`; `checks.json` holds the numbers.

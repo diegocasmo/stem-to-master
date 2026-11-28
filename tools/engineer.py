@@ -357,11 +357,14 @@ def decide_track(args):
 
 # ---------- punch measures on a whole mix ----------
 
+ATTACK_BANDS = {"kick": (2000, 6000), "snare": (2000, 8000)}
+
+
 def punch_of(audio, rate, kick_s, snare_s):
     """Median hit prominence (dB) of kick low/click and snare body/crack, and the kick's low tail, in this audio."""
     out = {}
-    for name, times, (lo, hi) in (("kick_low", kick_s, (40, 120)), ("kick_click", kick_s, (2000, 6000)),
-                                  ("snare_body", snare_s, (150, 350)), ("snare_crack", snare_s, (2000, 8000))):
+    for name, times, (lo, hi) in (("kick_low", kick_s, (40, 120)), ("kick_click", kick_s, ATTACK_BANDS["kick"]),
+                                  ("snare_body", snare_s, (150, 350)), ("snare_crack", snare_s, ATTACK_BANDS["snare"])):
         if len(times) < 4:
             out[name] = None
             continue
@@ -370,6 +373,21 @@ def punch_of(audio, rate, kick_s, snare_s):
         if name == "kick_low":
             out["kick_tail"] = r2(np.nanmedian(punchlib.tail(e, times)))
     return out
+
+
+def attack_peaks(audio, rate, kick_s, snare_s):
+    peaks = {}
+    for key, times, band in (("kick_low", kick_s, (40, 120)), ("kick_click", kick_s, ATTACK_BANDS["kick"]),
+                             ("snare_body", snare_s, (150, 350)), ("snare_crack", snare_s, ATTACK_BANDS["snare"])):
+        if len(times) < 4:
+            continue
+        env = punchlib.env(punchlib.bandpass(audio.astype(np.float64), rate, *band), rate)
+        t = (np.arange(len(env)) + 0.5) * punchlib.ENV_S
+        windows = [env[(t >= h - 0.030) & (t < h + 0.040)] for h in times]
+        values = [punchlib.db(np.convolve(w, np.ones(2) / 2, mode="valid").max()) for w in windows if len(w) >= 3]
+        if values:
+            peaks[key] = r2(np.median(values))
+    return peaks
 
 
 def third_levels(audio, rate, centers, inside=None):
@@ -445,7 +463,7 @@ class Engineer:
 
     def stages(self):
         return ["setup_stage", "tracks_stage", "drums_stage", "balance_stage", "context_stage", "glue_stage",
-                "rebalance_stage", "master_stage"]
+                "rebalance_stage", "master_stage", "masking_stage"]
 
     # ---------- recipe helpers ----------
 
@@ -1417,17 +1435,21 @@ class Engineer:
 
     def reference_tone(self, audio):
         """The gate's tone: how far the loud parts' octave bands sit outside the references' spread, summed."""
+        return r2(sum(abs(band["outside"]) for band in self.reference_bands(audio).values()
+                      if band["value"] >= -40.0))
+
+    def reference_bands(self, audio):
         x = audio.T.astype(np.float64)
         _, short_term, hop = analyze.loudness(x, self.rate)
         bands = analyze.bands_db(analyze.loud_parts(x, self.rate, short_term, hop), self.rate)
-        total = 0.0
+        result = {}
         for key, (low, high) in self.BAND_RANGE_DB.items():
             value = bands["bands_db"].get(key)
-            # The gate skips bands under -40 dB (0.01% of the power) too.
-            if value is None or key in bands["partial_bands"] or value < -40.0:
+            if value is None or key in bands["partial_bands"]:
                 continue
-            total += max(low - value, 0.0, value - high)
-        return r2(total)
+            outside = value - high if value > high else value - low if value < low else 0
+            result[key] = {"value": value, "outside": r2(outside)}
+        return result
 
     def master_punch_ok(self, punch):
         return all(punch.get(k) is None or punch[k] >= floor for k, floor in
@@ -1509,6 +1531,116 @@ class Engineer:
         if searched:
             self.log("master.louder", "master", "dropped: did not work", {"base_target_lufs": target0, "searched": searched})
         return None
+
+    def masking_owner(self, mixer, drum, times):
+        low, high = ATTACK_BANDS[drum]
+        high = min(high, self.rate / 2)
+        if high <= low or len(times) < 4:
+            return None
+        hits = np.round(times * self.rate).astype(int)
+        on = meters.windows(self.length, hits, self.rate, (-30, 40))
+        around = (meters.windows(self.length, hits, self.rate, (-130, -50)) |
+                  meters.windows(self.length, hits, self.rate, (70, 150))) & ~on
+        if not on.any() or not around.any():
+            return None
+        edges = np.geomspace(low, high, max(2, round(3 * math.log2(high / low)) + 1))
+        centers = np.sqrt(edges[:-1] * edges[1:])
+
+        def powers(audio, inside):
+            spec = meters.spectrum(audio[:, inside], self.rate)
+            return np.array([10 ** (meters.band_db(spec, lo, hi) / 10) for lo, hi in zip(edges, edges[1:])])
+
+        candidates = {}
+        for name in ("gtr", "bass", "synths", "cymbals"):
+            if self.has(name) and self.steady(mixer, name):
+                audio = self.leaf_out(mixer, name)
+                if self.bus(name)["out"] == "drums":
+                    audio *= 10 ** (self.bus("drums")["fader_db"] / 20)
+                candidates[name] = powers(audio, around)
+        if not candidates:
+            return None
+        owner = max(candidates, key=lambda n: candidates[n].sum())
+        drum_power = powers(self.leaf_out(mixer, drum), on)
+        weights = np.sqrt(candidates[owner] * drum_power)
+        if weights.sum() <= meters.TINY:
+            return None
+        # Weight the center by spectral overlap, rather than carving where only the accompaniment has energy.
+        hz = r2(np.exp(np.average(np.log(centers), weights=weights)))
+        return owner, hz, {n: r2(meters.db(p.sum())) for n, p in candidates.items()}
+
+    def masking_stage(self, pool):
+        """A final corrective cut at the chosen release loudness, after the boost and fader rules have had their say."""
+        mixer = self.mixer()
+        mix, master = mixer.render(pool)
+        kick_s, snare_s = self.drum_times(mixer)
+        p0 = punch_of(master, self.rate, kick_s, snare_s)
+        choices = [(target - p0[key], drum, key, times) for drum, key, times, target in
+                   (("kick", "kick_click", kick_s, self.KICK_CLICK_PROMINENCE),
+                    ("snare", "snare_crack", snare_s, self.SNARE_CRACK_PROMINENCE))
+                   if p0[key] is not None and target - p0[key] >= HOLD_DB]
+        if not choices:
+            return
+        _, drum, key, times = max(choices, key=lambda choice: choice[0])
+        found = self.masking_owner(mixer, drum, times)
+        if found is None:
+            return
+        owner, hz, shares = found
+        source = self.leaf_out(mixer, owner)
+        low, high = ATTACK_BANDS[drum]
+        protected = [(20, low), (high, self.rate / 2)]
+        spec0 = meters.spectrum(source, self.rate)
+        source_lufs = self.loud(source)
+        width0 = meters.side_mid_db(meters.filtered(master[:, self.dense], self.rate, 500, 8000))
+        peaks0 = attack_peaks(master, self.rate, kick_s, snare_s)
+        tone0 = self.reference_bands(master)
+        bus = self.bus(owner)
+        tried = []
+        numbers = {"drum": drum, "attack": key, "before_punch": p0, "background_db": shares, "center_hz": hz,
+                   "before_peaks_db": peaks0, "tried": tried}
+        chain0 = self.recipe["master"]["inserts"]
+        clip = next(i["settings"]["threshold_db"] for i in chain0 if i["id"] == "master.clip")
+        for gain in (-1.5, -3.0):
+            insert = {"id": "attack.masking-cut", "plugin": "PeakFilter",
+                      "settings": {"cutoff_frequency_hz": hz, "gain_db": gain, "q": 1.0}}
+            bus["inserts"].append(insert)
+            trial = self.rendered(pool)
+            x = self.leaf_out(trial, owner)
+            spec = meters.spectrum(x, self.rate)
+            changes = [r2(meters.band_db(spec, *band) - meters.band_db(spec0, *band)) for band in protected]
+            level_change = r2(self.loud(x) - source_lufs)
+            entry = {"gain_db": gain, "source_lufs_change": level_change, "outside_attack_changes_db": changes}
+            tried.append(entry)
+            if abs(level_change) <= HOLD_DB and all(abs(change) <= HOLD_DB for change in changes):
+                self._last_drive = chain0[0]["settings"]["gain_db"]
+                new_mix = trial.node_audio("mix")
+                try:
+                    out, chain, level = self.trial(new_mix, trial.nodes["mix"][0], clip_db=clip)
+                except RuntimeError as error:
+                    entry["error"] = str(error)[:120]
+                else:
+                    p = punch_of(out, self.rate, kick_s, snare_s)
+                    loss = self.crest_loss(new_mix, out, kick_s, snare_s)
+                    peaks = attack_peaks(out, self.rate, kick_s, snare_s)
+                    width = meters.side_mid_db(meters.filtered(out[:, self.dense], self.rate, 500, 8000))
+                    tone = self.reference_bands(out)
+                    # Match the gate's paired low-signal exclusion so a band crossing -40 dB cannot hide a regression.
+                    scored = [k for k in tone0 if max(tone0[k]["value"], tone[k]["value"]) >= -40]
+                    distances = [r2(sum(abs(bands[k]["outside"]) for k in scored)) for bands in (tone0, tone)]
+                    peak = meters.true_peak_db(out)
+                    entry |= {"master_punch": p, "crest_loss_db": loss, "peaks_db": peaks,
+                              "reference_tone": distances, "width_db": r2(width), "true_peak_db": r2(peak)}
+                    held = all(p[k] is not None and p[k] >= p0[k] - HOLD_DB for k in peaks0)
+                    absolute_held = all(peaks.get(k, -200) >= value - HOLD_DB for k, value in peaks0.items())
+                    if (r2(p[key] - p0[key]) >= HOLD_DB and held and absolute_held and scored
+                            and distances[1] <= distances[0] and self.master_punch_ok(p)
+                            and max(loss.values(), default=0) <= self.CREST_LOSS_DB and peak <= self.TARGET_TP
+                            and width >= max(width0 - HOLD_DB, self.MIN_SIDE_MID_DB)
+                            and abs(level - self.TARGET_LUFS) <= 0.05):
+                        self.recipe["master"]["inserts"] = chain
+                        self.log("attack.masking-cut", owner, "kept", numbers)
+                        return
+            bus["inserts"].pop()
+        self.log("attack.masking-cut", owner, "dropped: did not work", numbers)
 
     # ---------- export: render the recipe as written, check the file written ----------
 

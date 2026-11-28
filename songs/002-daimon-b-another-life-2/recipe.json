@@ -2337,6 +2337,78 @@
     },
     "reference_tone": 6.34
    }
+  },
+  {
+   "move": "attack.masking-cut",
+   "target": "gtr",
+   "outcome": "dropped: did not work",
+   "numbers": {
+    "drum": "snare",
+    "attack": "snare_crack",
+    "before_punch": {
+     "kick_low": 15.18,
+     "kick_tail": -9.11,
+     "kick_click": 5.11,
+     "snare_body": 12.68,
+     "snare_crack": 5.02
+    },
+    "background_db": {
+     "gtr": -44.23,
+     "bass": -71.32,
+     "synths": -50.65,
+     "cymbals": -51.73
+    },
+    "center_hz": 3575.55,
+    "before_peaks_db": {
+     "kick_low": -4.39,
+     "kick_click": -13.0,
+     "snare_body": -3.99,
+     "snare_crack": -12.63
+    },
+    "tried": [
+     {
+      "gain_db": -1.5,
+      "source_lufs_change": -0.41,
+      "outside_attack_changes_db": [
+       -0.06,
+       -0.19
+      ],
+      "master_punch": {
+       "kick_low": 15.13,
+       "kick_tail": -9.04,
+       "kick_click": 5.66,
+       "snare_body": 12.62,
+       "snare_crack": 5.49
+      },
+      "crest_loss_db": {
+       "kick_low": 0.47,
+       "kick_click": 0.83,
+       "snare_body": 1.15,
+       "snare_crack": 3.03
+      },
+      "peaks_db": {
+       "kick_low": -4.23,
+       "kick_click": -13.07,
+       "snare_body": -3.91,
+       "snare_crack": -12.62
+      },
+      "reference_tone": [
+       6.34,
+       5.65
+      ],
+      "width_db": -1.1,
+      "true_peak_db": -1.29
+     },
+     {
+      "gain_db": -3.0,
+      "source_lufs_change": -0.76,
+      "outside_attack_changes_db": [
+       -0.12,
+       -0.39
+      ]
+     }
+    ]
+   }
   }
  ]
 }
