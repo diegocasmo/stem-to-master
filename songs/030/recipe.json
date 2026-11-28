@@ -316,7 +316,7 @@
      }
     }
    ],
-   "fader_db": 20.34,
+   "fader_db": 19.84,
    "pan": 0,
    "out": "drums",
    "sends": []
@@ -420,7 +420,7 @@
     "id": "master.drive",
     "plugin": "Gain",
     "settings": {
-     "gain_db": 3.8374
+     "gain_db": 4.5475
     }
    },
    {
@@ -444,7 +444,7 @@
     }
    }
   ],
-  "target_lufs": -8.0
+  "target_lufs": -7.5
  },
  "decisions": [
   {
@@ -1711,11 +1711,69 @@
    }
   },
   {
+   "move": "master.louder",
+   "target": "snare",
+   "outcome": "kept",
+   "numbers": {
+    "base_target_lufs": -8.0,
+    "base_crest_loss_db": {
+     "kick_low": 1.35,
+     "kick_click": 1.42,
+     "snare_body": 2.99,
+     "snare_crack": 1.43
+    },
+    "base_punch": {
+     "kick_low": 11.21,
+     "kick_tail": -10.13,
+     "kick_click": 3.74,
+     "snare_body": 10.14,
+     "snare_crack": 4.25
+    },
+    "base_reference_tone": 9.03,
+    "searched": [
+     {
+      "target_lufs": -7.0,
+      "drum": "snare",
+      "skipped": "the other drum's punch is lost",
+      "lost": [
+       "kick_low"
+      ]
+     },
+     {
+      "target_lufs": -7.5,
+      "drum": "snare",
+      "tried": [
+       {
+        "fader_db": 19.84,
+        "crest_loss_db": {
+         "kick_low": 1.68,
+         "kick_click": 1.67,
+         "snare_body": 2.7,
+         "snare_crack": 1.47
+        },
+        "master_punch": {
+         "kick_low": 10.88,
+         "kick_tail": -9.79,
+         "kick_click": 3.49,
+         "snare_body": 9.94,
+         "snare_crack": 3.95
+        },
+        "reference_tone": 8.85,
+        "held": true,
+        "gates": true,
+        "tone": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "move": "master.limit",
    "target": "master",
    "outcome": "kept",
    "numbers": {
-    "target_lufs": -8.0,
+    "target_lufs": -7.5,
     "tried": [
      {
       "target_lufs": -7.0,
@@ -1794,18 +1852,19 @@
      }
     ],
     "crest_loss_db": {
-     "kick_low": 1.35,
-     "kick_click": 1.42,
-     "snare_body": 2.99,
-     "snare_crack": 1.43
+     "kick_low": 1.68,
+     "kick_click": 1.67,
+     "snare_body": 2.7,
+     "snare_crack": 1.47
     },
     "master_punch": {
-     "kick_low": 11.21,
-     "kick_tail": -10.13,
-     "kick_click": 3.74,
-     "snare_body": 10.14,
-     "snare_crack": 4.25
-    }
+     "kick_low": 10.88,
+     "kick_tail": -9.79,
+     "kick_click": 3.49,
+     "snare_body": 9.94,
+     "snare_crack": 3.95
+    },
+    "reference_tone": 8.85
    }
   }
  ]
