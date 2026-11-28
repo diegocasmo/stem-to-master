@@ -45,24 +45,24 @@ Goal: moves on the whole song or the full mix: what each stem is, where the full
 - **Worked if:** each deeper step lowers that tilt by at least 0.5 dB and 60-100 Hz holds within 1 dB. The last step that passed is kept; the first failure stops the search.
 
 ### presence
-- **Why:** dull or harsh guitars against their own low-mids are a fault. Releases in this genre sit within 1.5 dB of each other here.
+- **Why:** dull or harsh guitars against their own low-mids are a fault. The rule is the profile references' own spread, so the mix moves only when it sits outside them.
 - **Start:** a bell at 3 kHz, Q 0.7, on the owner: up +1.5, +3, +4.5, +6 dB, or down -1.5, -3, -4.5 dB (each direction checked in turn). Owners are the two steady buses (playing through at least half the full-band frames) with the most 2-4 kHz, the second only if the first falls short.
 - **Tool:** `PeakFilter`.
-- **Needed if:** the mix's 2-4 kHz minus 125-250 Hz, over the full-band frames, is more than 1 dB off `PRESENCE_TILT_DB` -2.0 dB in that direction.
+- **Needed if:** the mix's 2-4 kHz minus 125-250 Hz, over the full-band frames, is more than 1 dB under the darkest reference's presence (boost) or over the brightest one's (cut). profile.json stores each reference's `tilts_db`, measured with the same bands on its loud parts; now -7.48 to -2.97 dB.
 - **Worked if:** the tilt moves at least 0.5 dB toward the rule and overshoots it by at most 1 dB. Gains stop once within 0.5 dB; the last that passed is kept. A rest over 1 dB goes to mix-bus.presence.
 
 ### air
 - **Why:** air follows the cymbals as recorded: a bright cymbal source is left bright, a dull one gets lifted.
 - **Start:** a high shelf at 7 kHz, Q 0.707, on the owner: +2, +4, +6 dB. Owners as for presence, by 8-16 kHz level.
 - **Tool:** `HighShelfFilter`.
-- **Needed if:** the mix's 8-16 kHz minus 1-4 kHz is more than 1 dB under `AIR_TILT_DB` -10.5 dB minus the cymbal shift: `CYMBAL_AIR_SLOPE` 1.0 × the distance between overheads.brightness and `CYMBAL_AIR_REF_DB` -4.3 dB, either way (bright cymbals need less lift; dull ones stay dull).
+- **Needed if:** the mix's 8-16 kHz minus 1-4 kHz is more than 1 dB under the darkest reference's air tilt (now -13.59 dB) minus the cymbal shift: `CYMBAL_AIR_SLOPE` 1.0 × the distance between overheads.brightness and `CYMBAL_AIR_REF_DB` -4.3 dB, either way (bright cymbals need less lift; dull ones stay dull).
 - **Worked if:** as presence, upward only. A rest over 1 dB goes to mix-bus.air.
 
 ### top
 - **Why:** the top octave sets how open the mix sounds, and follows the cymbals the same way as air.
 - **Start:** a high shelf at 12 kHz, Q 0.707, on the owner: +2, +4, +6 dB. Owners as for presence, by 11.3-16 kHz level.
 - **Tool:** `HighShelfFilter`.
-- **Needed if:** the mix's 11.3-16 kHz minus 5.6-11.3 kHz is more than 1 dB under `TOP_TILT_DB` -10.3 dB minus the same cymbal shift.
+- **Needed if:** the mix's 11.3-16 kHz minus 5.6-11.3 kHz is more than 1 dB under the darkest reference's top tilt (now -9.40 dB) minus the same cymbal shift.
 - **Worked if:** as presence, upward only. A rest over 1 dB goes to mix-bus.top.
 
 ### balance.punch-targets

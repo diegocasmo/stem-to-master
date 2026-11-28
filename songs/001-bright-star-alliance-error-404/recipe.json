@@ -442,7 +442,7 @@
      }
     }
    ],
-   "fader_db": -2.35,
+   "fader_db": -1.35,
    "pan": 0,
    "out": "drums",
    "sends": []
@@ -460,7 +460,7 @@
      }
     }
    ],
-   "fader_db": 1.55,
+   "fader_db": 2.55,
    "pan": 0,
    "out": "drums",
    "sends": []
@@ -475,17 +475,7 @@
   },
   {
    "name": "cymbals",
-   "inserts": [
-    {
-     "id": "air",
-     "plugin": "HighShelfFilter",
-     "settings": {
-      "cutoff_frequency_hz": 7000.0,
-      "gain_db": 2.0,
-      "q": 0.707
-     }
-    }
-   ],
+   "inserts": [],
    "fader_db": -6.08,
    "pan": 0,
    "out": "drums",
@@ -534,17 +524,7 @@
   },
   {
    "name": "gtr",
-   "inserts": [
-    {
-     "id": "presence",
-     "plugin": "PeakFilter",
-     "settings": {
-      "cutoff_frequency_hz": 3000.0,
-      "gain_db": 6.0,
-      "q": 0.7
-     }
-    }
-   ],
+   "inserts": [],
    "fader_db": 0.0,
    "pan": 0,
    "out": "mix",
@@ -589,7 +569,7 @@
     "id": "master.drive",
     "plugin": "Gain",
     "settings": {
-     "gain_db": 2.9356
+     "gain_db": 4.02
     }
    },
    {
@@ -1547,11 +1527,11 @@
   },
   {
    "move": "presence",
-   "target": "gtr",
-   "outcome": "kept",
+   "target": "mix",
+   "outcome": "dropped: not needed",
    "numbers": {
     "tilt_db": -6.72,
-    "rule_db": -2.0,
+    "rule_db": -7.48,
     "bands": [
      [
       2000,
@@ -1561,87 +1541,6 @@
       125,
       250
      ]
-    ],
-    "owner_db": {
-     "kick": -48.62,
-     "toms": -49.56,
-     "cymbals": -40.86,
-     "room": -42.91,
-     "bass": -39.37,
-     "gtr": -32.26,
-     "synths": -41.2
-    },
-    "tried": [
-     {
-      "gain_db": 1.5,
-      "tilt_db": -5.82,
-      "ok": true
-     },
-     {
-      "gain_db": 3.0,
-      "tilt_db": -4.83,
-      "ok": true
-     },
-     {
-      "gain_db": 4.5,
-      "tilt_db": -3.76,
-      "ok": true
-     },
-     {
-      "gain_db": 6.0,
-      "tilt_db": -2.62,
-      "ok": true
-     }
-    ]
-   }
-  },
-  {
-   "move": "presence",
-   "target": "bass",
-   "outcome": "dropped: did not work",
-   "numbers": {
-    "tilt_db": -6.72,
-    "rule_db": -2.0,
-    "bands": [
-     [
-      2000,
-      4000
-     ],
-     [
-      125,
-      250
-     ]
-    ],
-    "owner_db": {
-     "kick": -48.62,
-     "toms": -49.56,
-     "cymbals": -40.86,
-     "room": -42.91,
-     "bass": -39.37,
-     "gtr": -32.26,
-     "synths": -41.2
-    },
-    "tried": [
-     {
-      "gain_db": 1.5,
-      "tilt_db": -2.55,
-      "ok": false
-     },
-     {
-      "gain_db": 3.0,
-      "tilt_db": -2.45,
-      "ok": false
-     },
-     {
-      "gain_db": 4.5,
-      "tilt_db": -2.32,
-      "ok": false
-     },
-     {
-      "gain_db": 6.0,
-      "tilt_db": -2.14,
-      "ok": false
-     }
     ]
    }
   },
@@ -1650,8 +1549,8 @@
    "target": "mix",
    "outcome": "dropped: not needed",
    "numbers": {
-    "tilt_db": -2.62,
-    "rule_db": -2.0,
+    "tilt_db": -6.72,
+    "rule_db": -2.97,
     "bands": [
      [
       2000,
@@ -1675,11 +1574,11 @@
   },
   {
    "move": "air",
-   "target": "cymbals",
-   "outcome": "kept",
+   "target": "mix",
+   "outcome": "dropped: not needed",
    "numbers": {
-    "tilt_db": -15.57,
-    "rule_db": -14.137127292777816,
+    "tilt_db": -12.38,
+    "rule_db": -17.227127292777816,
     "bands": [
      [
       8000,
@@ -1689,22 +1588,6 @@
       1000,
       4000
      ]
-    ],
-    "owner_db": {
-     "kick": -59.24,
-     "toms": -57.2,
-     "cymbals": -41.16,
-     "room": -53.43,
-     "bass": -77.7,
-     "gtr": -66.61,
-     "synths": -46.85
-    },
-    "tried": [
-     {
-      "gain_db": 2.0,
-      "tilt_db": -14.37,
-      "ok": true
-     }
     ]
    }
   },
@@ -1713,8 +1596,8 @@
    "target": "mix",
    "outcome": "dropped: not needed",
    "numbers": {
-    "tilt_db": -12.52,
-    "rule_db": -13.937127292777816,
+    "tilt_db": -12.61,
+    "rule_db": -13.037127292777814,
     "bands": [
      [
       11300,
@@ -1735,30 +1618,30 @@
     "centred": [
      "18_ElecGtr3"
     ],
-    "side_mid_db": -5.52,
+    "side_mid_db": -5.67,
     "tried": [
      {
       "send_db": -16.0,
-      "side_mid_change_db": 0.05,
-      "band_change_db": 0.02,
+      "side_mid_change_db": 0.06,
+      "band_change_db": 0.03,
       "ok": false
      },
      {
       "send_db": -12.0,
-      "side_mid_change_db": 0.11,
-      "band_change_db": 0.06,
+      "side_mid_change_db": 0.14,
+      "band_change_db": 0.07,
       "ok": false
      },
      {
       "send_db": -8.0,
-      "side_mid_change_db": 0.24,
-      "band_change_db": 0.15,
+      "side_mid_change_db": 0.31,
+      "band_change_db": 0.19,
       "ok": false
      },
      {
       "send_db": -4.0,
-      "side_mid_change_db": 0.52,
-      "band_change_db": 0.37,
+      "side_mid_change_db": 0.67,
+      "band_change_db": 0.46,
       "ok": true
      }
     ]
@@ -1769,22 +1652,22 @@
    "target": "kick",
    "outcome": "kept",
    "numbers": {
-    "kick_click": 1.9,
+    "kick_click": 2.52,
     "rule_db": 5.0,
     "tried": [
      {
       "gain_db": 2.0,
-      "kick_click": 2.1,
-      "ok": false
+      "kick_click": 3.1,
+      "ok": true
      },
      {
       "gain_db": 4.0,
-      "kick_click": 2.46,
+      "kick_click": 3.78,
       "ok": true
      },
      {
       "gain_db": 6.0,
-      "kick_click": 3.02,
+      "kick_click": 4.78,
       "ok": true
      }
     ]
@@ -1795,22 +1678,22 @@
    "target": "snare",
    "outcome": "kept",
    "numbers": {
-    "snare_crack": 2.78,
+    "snare_crack": 4.4,
     "rule_db": 7.0,
     "tried": [
      {
       "gain_db": 2.0,
-      "snare_crack": 3.12,
-      "ok": false
+      "snare_crack": 5.15,
+      "ok": true
      },
      {
       "gain_db": 4.0,
-      "snare_crack": 3.6,
+      "snare_crack": 5.61,
       "ok": true
      },
      {
       "gain_db": 6.0,
-      "snare_crack": 4.22,
+      "snare_crack": 6.29,
       "ok": true
      }
     ]
@@ -1822,11 +1705,11 @@
    "outcome": "dropped: punch did not hold",
    "numbers": {
     "before": {
-     "kick_low": 12.71,
-     "kick_tail": -12.97,
-     "kick_click": 3.03,
-     "snare_body": 11.57,
-     "snare_crack": 4.22
+     "kick_low": 12.75,
+     "kick_tail": -13.0,
+     "kick_click": 4.84,
+     "snare_body": 11.64,
+     "snare_crack": 6.29
     },
     "tried": [
      {
@@ -1838,12 +1721,12 @@
        "release_release": 100.0,
        "knee_width_knee_width": 6.0
       },
-      "kick_low": 11.93,
-      "kick_tail": -12.1,
-      "kick_click": 2.89,
-      "snare_body": 10.65,
-      "snare_crack": 3.75,
-      "loudness_drop_db": 0.62,
+      "kick_low": 11.92,
+      "kick_tail": -12.09,
+      "kick_click": 4.62,
+      "snare_body": 10.75,
+      "snare_crack": 5.64,
+      "loudness_drop_db": 0.65,
       "kept": false
      },
      {
@@ -1855,12 +1738,12 @@
        "release_release": 100.0,
        "knee_width_knee_width": 6.0
       },
-      "kick_low": 10.88,
-      "kick_tail": -11.09,
-      "kick_click": 2.75,
-      "snare_body": 9.64,
-      "snare_crack": 3.3,
-      "loudness_drop_db": 1.21,
+      "kick_low": 10.93,
+      "kick_tail": -11.1,
+      "kick_click": 4.34,
+      "snare_body": 9.73,
+      "snare_crack": 5.11,
+      "loudness_drop_db": 1.27,
       "kept": false
      }
     ]
@@ -1872,8 +1755,8 @@
    "outcome": "measured",
    "numbers": {
     "trial_master_loss_db": {
-     "kick_low": 1.04,
-     "snare_body": 1.4
+     "kick_low": 1.44,
+     "snare_body": 1.72
     }
    }
   },
@@ -1883,13 +1766,13 @@
    "outcome": "kept",
    "numbers": {
     "range_db": [
-     10.44,
-     11.64
+     10.84,
+     12.04
     ],
     "tried": [
      {
       "step_db": 0,
-      "kick_low": 12.71
+      "kick_low": 12.75
      },
      {
       "step_db": 1,
@@ -1897,80 +1780,140 @@
      },
      {
       "step_db": 2,
-      "kick_low": 14.57
+      "kick_low": 14.63
      },
      {
       "step_db": 3,
-      "kick_low": 15.39
+      "kick_low": 15.44
      },
      {
       "step_db": 4,
-      "kick_low": 16.19
+      "kick_low": 16.24
      },
      {
       "step_db": 5,
-      "kick_low": 17.02
+      "kick_low": 17.03
      },
      {
       "step_db": 6,
-      "kick_low": 17.9
+      "kick_low": 17.94
      },
      {
       "step_db": 7,
-      "kick_low": 18.61
+      "kick_low": 18.62
      },
      {
       "step_db": 8,
-      "kick_low": 19.24
+      "kick_low": 19.27
      },
      {
       "step_db": 9,
-      "kick_low": 20.0
+      "kick_low": 19.96
      },
      {
       "step_db": -1,
-      "kick_low": 11.83
+      "kick_low": 11.86
      },
      {
       "step_db": -2,
-      "kick_low": 10.99
+      "kick_low": 10.97
      },
      {
       "step_db": -3,
-      "kick_low": 10.21
+      "kick_low": 10.2
      },
      {
       "step_db": -4,
-      "kick_low": 9.44
+      "kick_low": 9.43
      },
      {
       "step_db": -5,
-      "kick_low": 8.63
+      "kick_low": 8.64
      },
      {
       "step_db": -6,
-      "kick_low": 7.83
+      "kick_low": 7.87
      }
     ],
-    "fader_db": -2.35
+    "fader_db": -1.35
    }
   },
   {
    "move": "balance.punch",
    "target": "snare",
-   "outcome": "dropped: in range",
+   "outcome": "kept",
    "numbers": {
     "range_db": [
-     11.5,
-     14.3
+     11.82,
+     14.62
     ],
     "tried": [
      {
       "step_db": 0,
-      "snare_body": 11.59
+      "snare_body": 11.65
+     },
+     {
+      "step_db": 1,
+      "snare_body": 12.62
+     },
+     {
+      "step_db": 2,
+      "snare_body": 13.65
+     },
+     {
+      "step_db": 3,
+      "snare_body": 14.67
+     },
+     {
+      "step_db": 4,
+      "snare_body": 15.5
+     },
+     {
+      "step_db": 5,
+      "snare_body": 16.51
+     },
+     {
+      "step_db": 6,
+      "snare_body": 17.38
+     },
+     {
+      "step_db": 7,
+      "snare_body": 18.26
+     },
+     {
+      "step_db": 8,
+      "snare_body": 19.19
+     },
+     {
+      "step_db": 9,
+      "snare_body": 20.22
+     },
+     {
+      "step_db": -1,
+      "snare_body": 10.6
+     },
+     {
+      "step_db": -2,
+      "snare_body": 9.55
+     },
+     {
+      "step_db": -3,
+      "snare_body": 8.61
+     },
+     {
+      "step_db": -4,
+      "snare_body": 7.74
+     },
+     {
+      "step_db": -5,
+      "snare_body": 6.69
+     },
+     {
+      "step_db": -6,
+      "snare_body": 5.58
      }
     ],
-    "fader_db": 1.55
+    "fader_db": 2.55
    }
   },
   {
@@ -1986,38 +1929,38 @@
        {
         "clip_dbfs": -2.0,
         "crest_loss_db": {
-         "kick_low": 0.52,
-         "kick_click": 0.46,
-         "snare_body": 1.45,
-         "snare_crack": 1.59
+         "kick_low": 1.09,
+         "kick_click": 1.05,
+         "snare_body": 2.08,
+         "snare_crack": 2.97
         },
-        "drive_db": 2.9356
+        "drive_db": 4.02
        },
        {
         "clip_dbfs": -3.0,
         "crest_loss_db": {
-         "kick_low": 0.85,
-         "kick_click": 0.72,
-         "snare_body": 1.77,
-         "snare_crack": 1.9
+         "kick_low": 1.65,
+         "kick_click": 1.33,
+         "snare_body": 2.67,
+         "snare_crack": 3.48
         },
-        "drive_db": 3.1086
+        "drive_db": 4.251
        }
       ]
      }
     ],
     "crest_loss_db": {
-     "kick_low": 0.52,
-     "kick_click": 0.46,
-     "snare_body": 1.45,
-     "snare_crack": 1.59
+     "kick_low": 1.09,
+     "kick_click": 1.05,
+     "snare_body": 2.08,
+     "snare_crack": 2.97
     },
     "master_punch": {
-     "kick_low": 10.47,
-     "kick_tail": -10.64,
-     "kick_click": 2.0,
-     "snare_body": 10.14,
-     "snare_crack": 2.37
+     "kick_low": 10.78,
+     "kick_tail": -10.96,
+     "kick_click": 3.16,
+     "snare_body": 10.54,
+     "snare_crack": 4.01
     }
    }
   }
