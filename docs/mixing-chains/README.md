@@ -30,7 +30,9 @@ Each move is a heading `### <id>`, where `<id>` is exactly the id the engineer l
 6. **glue:** drum-bus compression, kept only if punch holds.
 7. **rebalance:** a trial master measures the punch the master costs; the kick and snare faders are set again to targets that add back only the loss the master can afford.
 8. **master:** drive, clip and limiter, at the profile loudness or a step below it; if no step keeps the punch, the worst drum's fader comes down.
-9. **export:** render the recipe, write the 24-bit master, check the gates.
+9. **masking:** a cut on the accompaniment that masks the drum attack furthest from its rule (master.md).
+10. **lowmid:** a broad low-mid bell on the mix bus when the master's 250 or 500 Hz octave is over the references (mix-bus.md).
+11. **export:** render the recipe, write the 24-bit master, check the gates.
 
 ## How to try a move
 

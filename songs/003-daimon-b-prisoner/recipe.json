@@ -835,7 +835,17 @@
   }
  ],
  "mix": {
-  "inserts": []
+  "inserts": [
+   {
+    "id": "mix-bus.lowmid",
+    "plugin": "PeakFilter",
+    "settings": {
+     "cutoff_frequency_hz": 500.0,
+     "gain_db": -1.5,
+     "q": 0.7
+    }
+   }
+  ]
  },
  "master": {
   "inserts": [
@@ -843,7 +853,7 @@
     "id": "master.drive",
     "plugin": "Gain",
     "settings": {
-     "gain_db": 2.9279
+     "gain_db": 3.2694
     }
    },
    {
@@ -2961,6 +2971,165 @@
      "snare_crack": 7.23
     },
     "reference_tone": 1.77
+   }
+  },
+  {
+   "move": "mix-bus.lowmid",
+   "target": "mix",
+   "outcome": "kept",
+   "numbers": {
+    "outside_db": {
+     "250": 0.0,
+     "500": 0.45
+    },
+    "centers_hz": [
+     500.0,
+     353.55
+    ],
+    "before_punch": {
+     "kick_low": 11.4,
+     "kick_tail": -9.12,
+     "kick_click": 4.57,
+     "snare_body": 11.16,
+     "snare_crack": 7.23
+    },
+    "before_peaks_db": {
+     "kick_low": -2.63,
+     "kick_click": -15.27,
+     "snare_body": -4.87,
+     "snare_crack": -12.42
+    },
+    "tried": [
+     {
+      "center_hz": 500.0,
+      "gain_db": -0.75,
+      "master_punch": {
+       "kick_low": 11.35,
+       "kick_tail": -9.07,
+       "kick_click": 4.54,
+       "snare_body": 11.25,
+       "snare_crack": 7.31
+      },
+      "crest_loss_db": {
+       "kick_low": 1.48,
+       "kick_click": 1.27,
+       "snare_body": 2.42,
+       "snare_crack": 2.82
+      },
+      "peaks_db": {
+       "kick_low": -2.57,
+       "kick_click": -15.16,
+       "snare_body": -4.85,
+       "snare_crack": -12.19
+      },
+      "reference_tone": [
+       1.77,
+       1.28
+      ],
+      "worst_octave_growth_db": 0.1,
+      "width_db": -2.06,
+      "true_peak_db": -1.25,
+      "ok": true
+     },
+     {
+      "center_hz": 500.0,
+      "gain_db": -1.5,
+      "master_punch": {
+       "kick_low": 11.29,
+       "kick_tail": -9.01,
+       "kick_click": 4.52,
+       "snare_body": 11.24,
+       "snare_crack": 7.28
+      },
+      "crest_loss_db": {
+       "kick_low": 1.52,
+       "kick_click": 1.29,
+       "snare_body": 2.38,
+       "snare_crack": 2.86
+      },
+      "peaks_db": {
+       "kick_low": -2.52,
+       "kick_click": -15.02,
+       "snare_body": -5.0,
+       "snare_crack": -12.07
+      },
+      "reference_tone": [
+       1.77,
+       1.24
+      ],
+      "worst_octave_growth_db": 0.2,
+      "width_db": -2.05,
+      "true_peak_db": -1.22,
+      "ok": true
+     },
+     {
+      "center_hz": 353.55,
+      "gain_db": -0.75,
+      "master_punch": {
+       "kick_low": 11.35,
+       "kick_tail": -9.05,
+       "kick_click": 4.54,
+       "snare_body": 11.27,
+       "snare_crack": 7.29
+      },
+      "crest_loss_db": {
+       "kick_low": 1.47,
+       "kick_click": 1.27,
+       "snare_body": 2.37,
+       "snare_crack": 2.84
+      },
+      "peaks_db": {
+       "kick_low": -2.58,
+       "kick_click": -15.11,
+       "snare_body": -5.03,
+       "snare_crack": -12.1
+      },
+      "reference_tone": [
+       1.77,
+       1.3
+      ],
+      "worst_octave_growth_db": 0.11,
+      "width_db": -2.07,
+      "true_peak_db": -1.25,
+      "ok": true
+     },
+     {
+      "center_hz": 353.55,
+      "gain_db": -1.5,
+      "master_punch": {
+       "kick_low": 11.28,
+       "kick_tail": -8.98,
+       "kick_click": 4.53,
+       "snare_body": 11.26,
+       "snare_crack": 7.24
+      },
+      "crest_loss_db": {
+       "kick_low": 1.52,
+       "kick_click": 1.28,
+       "snare_body": 2.31,
+       "snare_crack": 2.89
+      },
+      "peaks_db": {
+       "kick_low": -2.53,
+       "kick_click": -14.93,
+       "snare_body": -5.33,
+       "snare_crack": -11.97
+      },
+      "reference_tone": [
+       1.77,
+       1.17
+      ],
+      "worst_octave_growth_db": 0.22,
+      "width_db": -2.07,
+      "true_peak_db": -1.25,
+      "ok": false
+     }
+    ],
+    "kept": {
+     "cutoff_frequency_hz": 500.0,
+     "gain_db": -1.5,
+     "q": 0.7
+    }
    }
   }
  ]

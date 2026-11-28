@@ -25,10 +25,18 @@ The mix bus takes the rest of a tone move from context.md (presence, air, top) a
 - **Needed if:** after top on its owners, the mix's 11.3-16 kHz minus 5.6-11.3 kHz is still more than 1 dB under the top rule (context.md: the darkest reference's top tilt minus the cymbal shift).
 - **Worked if:** always kept when needed; not judged.
 
+### mix-bus.lowmid
+- **Why:** a low-mid build-up spread over 200-600 Hz is not one third-octave resonance on one source, so lowmid.cut (context.md) can miss it. The references carry less of it than our masters.
+- **Start:** last, after attack.masking-cut, at the chosen release loudness. Take the master's 250 Hz or 500 Hz octave, whichever sits further over the references' spread, and the point between the two (354 Hz). Try a bell at each, -0.75 then -1.5 dB.
+- **Tool:** `PeakFilter` on `mix`, Q 0.7. Keep the chosen loudness and clip level, re-solving the master drive for each cut.
+- **Needed if:** the master's 250 or 500 Hz octave sits over the references' spread.
+- **Worked if:** the reference tone (the gate's paired distance) improves by at least 0.2 dB; no scored octave's gap grows by more than 0.2 dB; every drum prominence and absolute hit peak holds within 0.5 dB; width holds within 0.5 dB; and every master export gate still passes. Of the passing candidates, it keeps the one with the lowest tone. Otherwise it rolls back the cut and keeps the original master chain.
+- The bands are shares of all the power, so the cut moves every octave, the sub included. That is why the whole tone is judged, not only the octave cut.
+
 ## Not built
 
 - mix-bus.trial-master: the trial master is a measure in rebalance (balance.punch-targets), not a step in the mix.
 - mix-bus.console: no song needed it yet.
 - mix-bus.compress: no song needed it yet.
-- mix-bus.tone: presence, air, top and their mix-bus steps set the tone instead.
+- mix-bus.tone: presence, air, top, low-mid and their mix-bus steps set the tone instead.
 - mix-bus.rides: songs have no marked sections.

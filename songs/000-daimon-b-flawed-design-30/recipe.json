@@ -3173,6 +3173,17 @@
      }
     ]
    }
+  },
+  {
+   "move": "mix-bus.lowmid",
+   "target": "mix",
+   "outcome": "dropped: not needed",
+   "numbers": {
+    "outside_db": {
+     "250": 0.0,
+     "500": -0.08
+    }
+   }
   }
  ]
 }
