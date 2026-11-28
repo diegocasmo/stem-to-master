@@ -24,10 +24,6 @@ import soundfile
 import stems as stemlib
 
 HOLD_DB = 0.5
-# Drop D (36.7 Hz) is the lowest common 4-string tuning; a lower note means a 5-string or a down-tuned bass.
-SUB_NOTE_HZ = 35.0
-# The standard low E (41.2 Hz): with notes under drop D, the bass gives up the fundamentals under it.
-SUB_HPF_HZ = 41.0
 ZL_COMP = "ZL Compressor"
 
 
@@ -257,19 +253,10 @@ def decide_bass(node, dense):
     lowest = float(np.percentile(f0s, 3)) if len(f0s) else 41.0
     typical = float(np.median(f0s)) if len(f0s) else 41.0
     below, fund = node.band(15, lowest * 0.85), node.band(lowest * 0.9, lowest * 1.12)
-    if typical < SUB_NOTE_HZ:
-        # A part that mostly plays under drop D puts its fundamentals in the sub, where few speakers play them and they
-        # cost the limiter headroom: the high-pass sits at SUB_HPF_HZ and the second harmonic carries those notes. A
-        # part that only dips there keeps its fundamentals.
-        cands, judge, numbers = steep_hpf(node, "bass.hpf", [SUB_HPF_HZ], (15, SUB_NOTE_HZ), (typical * 1.9, typical * 3.2),
-                                          order=24, fall_db=1, hold_db=1.0)
-        needed = True
-        numbers |= {"lowest_f0_hz": r2(lowest), "median_f0_hz": r2(typical)}
-    else:
-        cands, judge, numbers = steep_hpf(node, "bass.hpf", [round(lowest * 0.7, 1)], (15, lowest * 0.7), (lowest * 0.95, lowest * 1.6),
-                                          order=24, fall_db=1, hold_db=1.0)
-        needed = below > fund - 10
-        numbers |= {"lowest_f0_hz": r2(lowest), "median_f0_hz": r2(typical), "fundamental_db": r2(fund)}
+    cands, judge, numbers = steep_hpf(node, "bass.hpf", [round(lowest * 0.7, 1)], (15, lowest * 0.7), (lowest * 0.95, lowest * 1.6),
+                                      order=24, fall_db=1, hold_db=1.0)
+    needed = below > fund - 10
+    numbers |= {"lowest_f0_hz": r2(lowest), "median_f0_hz": r2(typical), "fundamental_db": r2(fund)}
     node.attempt("bass.hpf", needed, numbers, cands, judge)
     # bass.rides and bass.compress read note levels over `dense` (the whole song, as decide_track passes it).
     start, end = dense
@@ -419,6 +406,8 @@ class Engineer:
     SNARE_CRACK_PROMINENCE = 7.0
     SUB_SOURCE_DB = -4.0
     SUB_CUT_DEPTH_DB = 4.0
+    # The 31.5 Hz octave as the references' bands_db measure it, against all the mix's power.
+    SUB_OCTAVE_HZ = (31.5 / math.sqrt(2), 31.5 * math.sqrt(2))
     CREST_LOSS_DB = 3.0
     # Export gates: the master's kick and snare must still stand out, a little under MASTER_KICK_RANGE and
     # MASTER_SNARE_RANGE.
@@ -436,6 +425,7 @@ class Engineer:
         # The tone rules are the references' own spread: presence, air and top move only when the mix sits outside it.
         self.TONE_RANGE_DB = {k: (min(r["tilts_db"][k] for r in profile["references"]), max(r["tilts_db"][k] for r in profile["references"]))
                               for k in ("presence", "air", "top")}
+        self.SUB_MAX_DB = max(r["bands_db"]["31.5"] for r in profile["references"])
         # From the release target down to the profile's floor in 0.5 LU steps (-7 to -9: the research found -9 defensible).
         self.MIN_LUFS = float(profile.get("master_min_integrated_lufs", self.TARGET_LUFS))
         self.LOUDNESS_STEPS = tuple(self.TARGET_LUFS - 0.5 * i for i in range(int(round((self.TARGET_LUFS - self.MIN_LUFS) / 0.5)) + 1))
@@ -1035,8 +1025,15 @@ class Engineer:
 
     def source_sub(self, mixer):
         """Sub as the sources carry it: a kick or bass whose 25-45 Hz stands within SUB_SOURCE_DB of its own 60-100 Hz
-        (boom under the note or the hit) gets a low shelf until it sits SUB_CUT_DEPTH_DB under that. Nothing is boosted: a source with no sub
-        stays without it."""
+        (boom under the note or the hit) gets a low shelf until it sits SUB_CUT_DEPTH_DB under that, but only while the
+        mix's 31.5 Hz octave sits over the references' spread. Nothing is boosted: a source with no sub stays without it."""
+        low, high = self.SUB_OCTAVE_HZ
+
+        def mix_sub(replaced):
+            spec = meters.spectrum(self.mix_of(mixer, replace=replaced)[:, self.dense], self.rate)
+            return meters.band_db(spec, low, high) - meters.band_db(spec, 0, self.rate)
+
+        replaced = {}
         for name in ("kick", "bass"):
             if not self.has(name):
                 continue
@@ -1046,14 +1043,9 @@ class Engineer:
                 spec = meters.spectrum(x[:, self.dense], self.rate)
                 return meters.band_db(spec, 25, 45) - meters.band_db(spec, 60, 100)
 
-            t0 = tilt(audio)
-            typical = min((d["numbers"]["median_f0_hz"] for d in self.recipe["decisions"]
-                           if name == "bass" and d["move"] == "bass.hpf" and "median_f0_hz" in d["numbers"]), default=None)
-            low_notes = typical is not None and typical < SUB_NOTE_HZ
-            numbers = {"sub_tilt_db": r2(t0), "rule_db": self.SUB_SOURCE_DB, "plays_under_drop_d": low_notes}
-            # A bass that mostly plays under drop D is cut down to the same depth even when its high-pass already took
-            # the lowest fundamentals: the notes above the high-pass still fill the sub.
-            if t0 <= self.SUB_SOURCE_DB and not low_notes:
+            t0, m0 = tilt(audio), mix_sub(replaced)
+            numbers = {"sub_tilt_db": r2(t0), "rule_db": self.SUB_SOURCE_DB, "mix_sub_db": r2(m0), "reference_max_db": self.SUB_MAX_DB}
+            if t0 <= self.SUB_SOURCE_DB or m0 <= self.SUB_MAX_DB:
                 self.log("sub.cut", name, "dropped: not needed", numbers)
                 continue
             keep0 = meters.band_db(meters.spectrum(audio[:, self.dense], self.rate), 60, 100)
@@ -1063,16 +1055,18 @@ class Engineer:
                 out, key = daw.chain(self.cache, self.rate, mixer.nodes[name][0], lambda: audio, [insert])
                 t = tilt(out)
                 keep = meters.band_db(meters.spectrum(out[:, self.dense], self.rate), 60, 100)
+                m = mix_sub(replaced | {name: (out, key)})
                 # Each deeper step must still move the sub, and the source's 60-100 Hz body must hold within 1 dB.
                 ok = last - t >= 0.5 and keep0 - keep <= 1.0
-                tried.append({"gain_db": gain, "sub_tilt_db": r2(t), "body_change_db": r2(keep - keep0), "ok": ok})
+                tried.append({"gain_db": gain, "sub_tilt_db": r2(t), "body_change_db": r2(keep - keep0), "mix_sub_db": r2(m), "ok": ok})
                 if not ok:
                     break
-                kept, last = insert, t
-                if t <= self.SUB_SOURCE_DB - self.SUB_CUT_DEPTH_DB:
+                kept, last, kept_audio = insert, t, (out, key)
+                if t <= self.SUB_SOURCE_DB - self.SUB_CUT_DEPTH_DB or m <= self.SUB_MAX_DB:
                     break
             if kept:
                 self.bus(name)["inserts"].append(kept)
+                replaced[name] = kept_audio
             self.log("sub.cut", name, "kept" if kept else "dropped: did not work", numbers | {"tried": tried})
 
     def lead_space(self, pool):
