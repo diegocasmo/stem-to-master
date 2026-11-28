@@ -25,6 +25,8 @@ def test_export_releases_only_a_master_at_profile_loudness_under_the_true_peak_c
 
     # The same drive without the limiter is too loud and peaks over the ceiling: it must not be released.
     eng.recipe["master"]["inserts"] = chain[:1]
+    (renders / "run.json").write_text('{"cold": true, "total_s": 10}')
     checks = eng.export(None)
+    assert not (renders / "run.json").exists()
     assert not checks["gates"]["loudness"] and not checks["gates"]["true_peak"]
     assert (renders / "master-failed-gates.wav").exists() and not (renders / "master.wav").exists()
