@@ -19,6 +19,7 @@ import analyze
 import daw
 import meters
 import measure as measurelib
+from memo import memoized
 import notes as notelib
 import punch as punchlib
 import soundfile
@@ -360,6 +361,11 @@ def decide_track(args):
 ATTACK_BANDS = {"kick": (2000, 6000), "snare": (2000, 8000)}
 
 
+@memoized
+def band_env(audio, rate, low, high):
+    return punchlib.env(punchlib.bandpass(audio.astype(np.float64), rate, low, high), rate)
+
+
 def punch_of(audio, rate, kick_s, snare_s):
     """Median hit prominence (dB) of kick low/click and snare body/crack, and the kick's low tail, in this audio."""
     out = {}
@@ -368,7 +374,7 @@ def punch_of(audio, rate, kick_s, snare_s):
         if len(times) < 4:
             out[name] = None
             continue
-        e = punchlib.env(punchlib.bandpass(audio.astype(np.float64), rate, lo, hi), rate)
+        e = band_env(audio, rate, lo, hi)
         out[name] = r2(np.nanmedian(punchlib.prominence(e, times)))
         if name == "kick_low":
             out["kick_tail"] = r2(np.nanmedian(punchlib.tail(e, times)))
@@ -381,7 +387,7 @@ def attack_peaks(audio, rate, kick_s, snare_s):
                              ("snare_body", snare_s, (150, 350)), ("snare_crack", snare_s, ATTACK_BANDS["snare"])):
         if len(times) < 4:
             continue
-        env = punchlib.env(punchlib.bandpass(audio.astype(np.float64), rate, *band), rate)
+        env = band_env(audio, rate, *band)
         t = (np.arange(len(env)) + 0.5) * punchlib.ENV_S
         windows = [env[(t >= h - 0.030) & (t < h + 0.040)] for h in times]
         values = [punchlib.db(np.convolve(w, np.ones(2) / 2, mode="valid").max()) for w in windows if len(w) >= 3]
