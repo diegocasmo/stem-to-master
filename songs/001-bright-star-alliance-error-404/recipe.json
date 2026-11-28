@@ -1512,7 +1512,8 @@
    "numbers": {
     "sub_tilt_db": -5.22,
     "rule_db": -4.0,
-    "plays_under_drop_d": false
+    "mix_sub_db": -12.55,
+    "reference_max_db": -9.57
    }
   },
   {
@@ -1522,7 +1523,8 @@
    "numbers": {
     "sub_tilt_db": -8.5,
     "rule_db": -4.0,
-    "plays_under_drop_d": false
+    "mix_sub_db": -12.55,
+    "reference_max_db": -9.57
    }
   },
   {
