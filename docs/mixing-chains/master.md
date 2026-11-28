@@ -21,14 +21,14 @@ Goal: reach the profile's loudness at or under -1 dBTP while keeping the kick an
 - **Start:** ceiling `CEILING` -1.3 dB, true peak on, 4x oversampling, lookahead 2 ms, attack 10 ms, release 50 ms, recovery 10 ms. Targets from the profile's `master_integrated_lufs` (-7) down to `master_min_integrated_lufs` (-9) in 0.5 LU steps.
 - **Tool:** `ZL Limiter`.
 - **Needed if:** always.
-- **Worked if:** the first target whose best chain has a worst crest loss at or under `CREST_LOSS_DB` 3.0 dB and holds both absolute drum punch gates is kept. If none passes, the quietest target that reached loudness is kept; master.back-off runs if crest loss still fails. The export gates remain authoritative.
+- **Worked if:** the first target whose best chain has a worst crest loss at or under `CREST_LOSS_DB` 3.0 dB and holds both absolute drum punch gates is kept. If none passes, the quietest target that reached loudness is kept. master.louder then searches the failed targets. The export gates remain authoritative.
 
-### master.back-off
-- **Why:** even with bounded trial-master compensation, a drum can end up louder than the master can keep: the clipper takes back what the fader added (000: the last +2 dB of kick bought 0.3 dB of master kick low and cost 1.1 dB of crest loss).
-- **Start:** the fader of the drum with the worst crest loss comes down 1, 2, then 3 dB, no lower than 6 dB under its static balance; master.limit's clip choice runs again at the kept target each time.
+### master.louder
+- **Why:** a louder target fails when the clipper flattens one drum. The punch faders aim at the mix in 1 dB steps, and the master takes back what the last step bought. 030 at -8 LUFS lost 2.99 dB of snare body; with the snare 0.5 dB down it reaches -7.5 LUFS with a 2.70 dB loss and every punch measure within 0.35 dB.
+- **Start:** at each failed target, loudest first, the fader of the drum with the worst crest loss comes down in 0.5 dB steps (3 dB at most, no lower than 6 dB under its static balance), with master.limit's clip choice run again each time. A target where the other drum's punch is already lost is skipped. If no target passed, the kept (quietest) one is searched too.
 - **Tool:** the drum bus fader.
-- **Needed if:** no target passed the crest loss.
-- **Worked if:** the first step whose master has a worst crest loss at or under `CREST_LOSS_DB`, every punch measure within `HOLD_DB` 0.5 dB of the failed master, and kick and snare at or over their export gates. Else the fader goes back.
+- **Needed if:** a louder target failed, or none passed.
+- **Worked if:** the first step that passes the crest loss decides the target. It is kept only if its worst crest loss is no worse than the kept master's (or `CREST_LOSS_DB`, if that one failed), every punch measure is within `HOLD_DB` 0.5 dB of the kept master, both punch gates pass and the reference tone (the gate's measure) is no worse. Else the fader goes back and the next quieter target is tried. Loudness is never bought with punch, crest margin or tone.
 
 ## Export gates
 

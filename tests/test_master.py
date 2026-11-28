@@ -50,8 +50,52 @@ def test_master_search_skips_crest_safe_target_with_insufficient_punch(monkeypat
 
     def select(mixer, mix):
         kick = eng.KICK_GATE_DB - 0.1 if eng.TARGET_LUFS == -7.0 else eng.KICK_GATE_DB
-        return (2.9, [], {"kick_low": 2.9}, {"kick_low": kick}), []
+        return (2.9, [], {"kick_low": 2.9}, {"kick_low": kick}, 1.0), []
 
     monkeypatch.setattr(eng, "master_select", select)
+    monkeypatch.setattr(eng, "louder", lambda pool, candidates, base: None)
     eng.master_stage(None)
     assert eng.recipe["master"]["target_lufs"] == -7.5
+
+
+def louder_engineer(monkeypatch, master):
+    """An engineer whose master at (target, snare fader) is master(target, fader) -> (worst loss, punch, tone)."""
+    from types import SimpleNamespace
+
+    eng = engineer.Engineer.__new__(engineer.Engineer)
+    eng.LOUDNESS_STEPS = (-7.0, -7.5, -8.0)
+    eng.recipe = {"master": {}, "decisions": [], "buses": [{"name": "snare", "fader_db": 2.0}]}
+    eng.static_faders = {"snare": 0.0}
+    monkeypatch.setattr(eng, "rendered", lambda pool: SimpleNamespace(nodes={"mix": ("key", None)}))
+
+    def select(mixer, mix):
+        worst, punch, tone = master(eng.TARGET_LUFS, eng.bus("snare")["fader_db"])
+        return (worst, [eng.TARGET_LUFS], {"kick_low": 1.0, "snare_body": worst}, {"kick_low": 11.0, "snare_body": punch}, tone), []
+
+    monkeypatch.setattr(eng, "master_select", select)
+    return eng
+
+
+def test_louder_eases_the_flattened_drum_in_half_db_steps(monkeypatch):
+    # Every 0.5 LU louder costs 0.3 dB of crest loss and 0.05 dB of snare body; every 0.5 dB of fader gives back
+    # 0.25 dB of crest loss for 0.1 dB of body.
+    def master(target, fader):
+        louder, eased = (target + 8.0) / 0.5, (2.0 - fader) / 0.5
+        return 2.9 + 0.3 * louder - 0.25 * eased, 10.5 - 0.05 * louder - 0.1 * eased, 9.0 - 0.05 * louder
+
+    eng = louder_engineer(monkeypatch, master)
+    eng.master_stage(None)
+    # -7.0 needs 1.5 dB to get under the base's 2.9 (body 10.5 - 0.1 - 0.3 = 10.1, held within 0.5).
+    assert eng.recipe["master"]["target_lufs"] == -7.0
+    assert eng.bus("snare")["fader_db"] == pytest.approx(0.5)
+
+
+def test_louder_never_buys_loudness_with_punch_or_tone(monkeypatch):
+    def master(target, fader):
+        louder, eased = (target + 8.0) / 0.5, (2.0 - fader) / 0.5
+        return 2.9 + 0.3 * louder - 0.25 * eased, 10.5 - 0.4 * louder - 0.1 * eased, 9.0 + 0.1 * louder
+
+    eng = louder_engineer(monkeypatch, master)
+    eng.master_stage(None)
+    assert eng.recipe["master"]["target_lufs"] == -8.0
+    assert eng.bus("snare")["fader_db"] == 2.0

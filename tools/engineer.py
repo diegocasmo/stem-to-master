@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 from scipy import signal
 
+import analyze
 import daw
 import meters
 import measure as measurelib
@@ -409,6 +410,9 @@ class Engineer:
     # The 31.5 Hz octave as the references' bands_db measure it, against all the mix's power.
     SUB_OCTAVE_HZ = (31.5 / math.sqrt(2), 31.5 * math.sqrt(2))
     CREST_LOSS_DB = 3.0
+    # Finer than the punch faders' 1 dB: 030's snare at -7.5 LUFS passes the crest loss after -0.5 dB, while -1 dB
+    # already costs more snare body than the extra loudness is worth.
+    LOUDER_STEPS_DB = (0.5, 1.0, 1.5, 2.0, 2.5, 3.0)
     # Export gates: the master's kick and snare must still stand out, a little under MASTER_KICK_RANGE and
     # MASTER_SNARE_RANGE.
     KICK_GATE_DB = 8.5
@@ -426,6 +430,8 @@ class Engineer:
         self.TONE_RANGE_DB = {k: (min(r["tilts_db"][k] for r in profile["references"]), max(r["tilts_db"][k] for r in profile["references"]))
                               for k in ("presence", "air", "top")}
         self.SUB_MAX_DB = max(r["bands_db"]["31.5"] for r in profile["references"])
+        self.BAND_RANGE_DB = {k: (min(r["bands_db"][k] for r in profile["references"]), max(r["bands_db"][k] for r in profile["references"]))
+                              for k in profile["references"][0]["bands_db"]}
         # From the release target down to the profile's floor in 0.5 LU steps (-7 to -9: the research found -9 defensible).
         self.MIN_LUFS = float(profile.get("master_min_integrated_lufs", self.TARGET_LUFS))
         self.LOUDNESS_STEPS = tuple(self.TARGET_LUFS - 0.5 * i for i in range(int(round((self.TARGET_LUFS - self.MIN_LUFS) / 0.5)) + 1))
@@ -1389,10 +1395,10 @@ class Engineer:
 
     def master_select(self, mixer, mix):
         """The master chain at the release loudness that loses the least punch: a clipper at -2 or -3 dBFS after the
-        drive, then the limiter. Returns (chain, crest loss, master punch) or None."""
+        drive, then the limiter. Returns (worst crest loss, chain, crest loss, master punch, reference tone) or None."""
         mix_key = mixer.nodes["mix"][0]
         kick_s, snare_s = self.drum_times(mixer)
-        best, tried = None, []
+        best, best_out, tried = None, None, []
         for clip in (-2.0, -3.0):
             self._last_drive = None
             try:
@@ -1404,8 +1410,24 @@ class Engineer:
             worst = max(loss.values(), default=0)
             tried.append({"clip_dbfs": clip, "crest_loss_db": loss, "drive_db": chain[0]["settings"]["gain_db"]})
             if best is None or worst < best[0]:
-                best = (worst, chain, loss, punch_of(out, self.rate, kick_s, snare_s))
+                best, best_out = (worst, chain, loss, punch_of(out, self.rate, kick_s, snare_s)), out
+        if best is not None:
+            best += (self.reference_tone(best_out),)
         return best, tried
+
+    def reference_tone(self, audio):
+        """The gate's tone: how far the loud parts' octave bands sit outside the references' spread, summed."""
+        x = audio.T.astype(np.float64)
+        _, short_term, hop = analyze.loudness(x, self.rate)
+        bands = analyze.bands_db(analyze.loud_parts(x, self.rate, short_term, hop), self.rate)
+        total = 0.0
+        for key, (low, high) in self.BAND_RANGE_DB.items():
+            value = bands["bands_db"].get(key)
+            # The gate skips bands under -40 dB (0.01% of the power) too.
+            if value is None or key in bands["partial_bands"] or value < -40.0:
+                continue
+            total += max(low - value, 0.0, value - high)
+        return r2(total)
 
     def master_punch_ok(self, punch):
         return all(punch.get(k) is None or punch[k] >= floor for k, floor in
@@ -1413,9 +1435,10 @@ class Engineer:
 
     def master_stage(self, pool):
         """The profile's loudness is accepted only if kick and snare keep their absolute punch and lose at most
-        3 dB; otherwise the release loudness steps down by 0.5 LU (2 LU at most)."""
+        3 dB; otherwise the release loudness steps down by 0.5 LU (2 LU at most). master.louder then tries to win the
+        failed steps back by easing the drum the clipper flattens."""
         mixer = self.rendered(pool)
-        tried_all, chosen = [], None
+        tried_all, chosen, failed = [], None, []
         for target in self.LOUDNESS_STEPS:
             self.TARGET_LUFS = target
             best, tried = self.master_select(mixer, mixer.nodes["mix"][1])
@@ -1425,42 +1448,66 @@ class Engineer:
             chosen = (target, best)
             if best[0] <= self.CREST_LOSS_DB and self.master_punch_ok(best[3]):
                 break
+            failed.append(chosen)
         if chosen is None:
             raise RuntimeError(f"no master chain reached the release loudness: {tried_all}")
+        # With no passing target the kept one is the quietest, and it is searched as well.
+        louder = failed if chosen[1][0] > self.CREST_LOSS_DB else [c for c in failed if c[0] > chosen[0]]
+        chosen = self.louder(pool, louder, chosen) or chosen
         self.TARGET_LUFS = chosen[0]
-        if chosen[1][0] > self.CREST_LOSS_DB:
-            chosen = (chosen[0], self.back_off(pool, chosen[1]) or chosen[1])
         self.recipe["master"]["target_lufs"] = chosen[0]
         self.recipe["master"]["inserts"] = chosen[1][1]
         self.log("master.limit", "master", "kept", {"target_lufs": chosen[0], "tried": tried_all, "crest_loss_db": chosen[1][2],
-                                                   "master_punch": chosen[1][3]})
+                                                   "master_punch": chosen[1][3], "reference_tone": chosen[1][4]})
 
-    def back_off(self, pool, failed):
-        """A drum the clipper flattens even at the quietest loudness is louder than the master can keep: the fader
-        moves that brought it there (punch faders aim at the mix) bought punch the clipper takes back. Its fader comes
-        down 1, 2, then 3 dB, within the punch faders' travel, until the master passes the crest loss with every punch
-        measure within HOLD_DB of the failed master and the kick and snare gates held. Returns that master or None."""
-        name = max(failed[2], key=failed[2].get).split("_")[0]
-        bus = self.bus(name)
-        start, tried = bus["fader_db"], []
-        for step in (1.0, 2.0, 3.0):
-            fader = round(start - step, 2)
-            if fader < self.static_faders[name] - 6:
-                break
-            bus["fader_db"] = fader
-            mixer = self.rendered(pool)
-            found, _ = self.master_select(mixer, mixer.nodes["mix"][1])
-            if found is None:
+    def louder(self, pool, candidates, base):
+        """A target fails when the clipper flattens one drum: the punch faders aim at the mix in 1 dB steps, and the
+        master takes back what the last step bought. That drum's fader comes down in LOUDER_STEPS_DB (no lower than
+        6 dB under its static balance) at each failed target, loudest first. The first step that passes the crest
+        loss decides the target: it is kept only if that loss is no worse than the base master's (the budget, if the
+        base failed too), every punch measure holds within HOLD_DB of the base, both punch gates pass and the
+        reference tone is no worse. Loudness is never bought with punch, crest margin or tone. Returns that
+        (target, master) with the fader left moved, or None."""
+        target0, found0 = base
+        floor = {k: v - HOLD_DB for k, v in found0[3].items() if k in found0[2]}
+        budget = min(found0[0], self.CREST_LOSS_DB)
+        searched = []
+        for target, failed in sorted(candidates, key=lambda c: -c[0]):
+            name = max(failed[2], key=failed[2].get).split("_")[0]
+            # The other drum's punch hardly moves with this fader: lost at this loudness, it stays lost.
+            lost = [k for k in floor if not k.startswith(name) and failed[3][k] < floor[k]]
+            if lost or not self.master_punch_ok({k: v for k, v in failed[3].items() if not k.startswith(name)}):
+                searched.append({"target_lufs": target, "drum": name, "skipped": "the other drum's punch is lost", "lost": lost})
                 continue
-            punch = found[3]
-            held = all(punch[k] >= failed[3][k] - HOLD_DB for k in failed[2])
-            gates = self.master_punch_ok(punch)
-            tried.append({"fader_db": fader, "crest_loss_db": found[2], "master_punch": punch, "held": held, "gates": gates})
-            if found[0] <= self.CREST_LOSS_DB and held and gates:
-                self.log("master.back-off", name, "kept", {"failed_crest_loss_db": failed[2], "tried": tried})
-                return found
-        bus["fader_db"] = start
-        self.log("master.back-off", name, "dropped: did not work", {"failed_crest_loss_db": failed[2], "tried": tried})
+            bus = self.bus(name)
+            start, tried, kept = bus["fader_db"], [], None
+            for step in self.LOUDER_STEPS_DB:
+                fader = round(start - step, 2)
+                if fader < self.static_faders[name] - 6:
+                    break
+                bus["fader_db"] = fader
+                mixer = self.rendered(pool)
+                self.TARGET_LUFS = target
+                found, _ = self.master_select(mixer, mixer.nodes["mix"][1])
+                if found is None:
+                    continue
+                checks = {"held": all(found[3].get(k) is not None and found[3][k] >= v for k, v in floor.items()),
+                          "gates": self.master_punch_ok(found[3]), "tone": found[4] <= found0[4]}
+                tried.append({"fader_db": fader, "crest_loss_db": found[2], "master_punch": found[3],
+                              "reference_tone": found[4]} | checks)
+                if found[0] <= budget and all(checks.values()):
+                    kept = found
+                if found[0] <= budget or not checks["held"]:
+                    break
+            searched.append({"target_lufs": target, "drum": name, "tried": tried})
+            if kept:
+                self.log("master.louder", name, "kept", {"base_target_lufs": target0, "base_crest_loss_db": found0[2],
+                                                       "base_punch": found0[3], "base_reference_tone": found0[4],
+                                                       "searched": searched})
+                return target, kept
+            bus["fader_db"] = start
+        if searched:
+            self.log("master.louder", "master", "dropped: did not work", {"base_target_lufs": target0, "searched": searched})
         return None
 
     # ---------- export: render the recipe as written, check the file written ----------
