@@ -36,6 +36,11 @@ def words(stem):
     return re.sub(r"[^a-z]", "", stem.lower())
 
 
+def part(stem):
+    """The part a stem plays, without its track number or double-track mark: "10_ElecGtr1DT" is "elecgtr1"."""
+    return re.sub(r"dt\d*$", "", re.sub(r"[^a-z0-9]", "", re.sub(r"^\d+", "", stem.lower())))
+
+
 def hint(stem):
     name = words(stem)
     tokens = re.findall(r"[a-z]+", re.sub(r"([a-z])([A-Z])", r"\1 \2", stem).lower())

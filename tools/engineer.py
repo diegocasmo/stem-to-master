@@ -585,8 +585,7 @@ class Engineer:
                     scores[(a["name"], b["name"])] = float(np.corrcoef(ea[active], eb[active])[0, 1]) if active.sum() > 10 else 0.0
         # A name that marks a double-track pairs first; then the parts whose level envelopes move together.
         def name_pair(a, b):
-            base = lambda n: re.sub(r"dt\d*$", "", stemlib.words(n))
-            return (a["double"] or b["double"]) and re.sub(r"^\d+", "", base(a["name"])) == re.sub(r"^\d+", "", base(b["name"]))
+            return (a["double"] or b["double"]) and stemlib.part(a["name"]) == stemlib.part(b["name"])
         ranked = sorted(scores, key=lambda k: (not name_pair(self.track(k[0]), self.track(k[1])), -scores[k]))
         for a, b in ranked:
             if a in used or b in used:
