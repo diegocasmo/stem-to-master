@@ -7,6 +7,11 @@ from conftest import RATE, kicks
 
 
 # Rule order: a sample is still a snare, a bass drum is not a bass, a two-letter "OH" token is an overhead.
+# The part number survives, so "Gtr1DT" doubles "Gtr1" and not "Gtr2".
+def test_part_keeps_the_part_number():
+    assert stems.part("10_ElecGtr1DT") == stems.part("09_ElecGtr1") != stems.part("11_ElecGtr2")
+
+
 @pytest.mark.parametrize("name, cls", [("Bass Drum", "kick"), ("SnareSample", "snare"), ("OH L", "overheads")])
 def test_name_hint(name, cls):
     assert stems.hint(name) == cls
