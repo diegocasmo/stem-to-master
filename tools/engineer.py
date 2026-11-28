@@ -951,8 +951,18 @@ class Engineer:
 
     def drum_times(self, mixer):
         kick = punchlib.drum_hits(mixer.node_audio("kick"), self.rate, "kick") if self.has("kick") else np.array([])
-        snare = punchlib.drum_hits(mixer.node_audio("snare"), self.rate, "snare") if self.has("snare") else np.array([])
+        snare = punchlib.drum_hits(self.snare_hit_source(mixer), self.rate, "snare") if self.has("snare") else np.array([])
         return kick, snare
+
+    def snare_hit_source(self, mixer):
+        # The body mic as recorded: a bottom mic's wires buzz on kick hits, and hits found on the blended bus would
+        # change with the blend and EQ being judged.
+        mics = [t for t in self.tracks_of("snare") if not t["sample"]]
+        if not mics:
+            return mixer.node_audio("snare")
+        if getattr(self, "_snare_ref", None) is None:
+            self._snare_ref = max(mics, key=lambda t: meters.band_db(meters.spectrum(self.raw(t), self.rate), 150, 350))["name"]
+        return self.raw(self.track(self._snare_ref))
 
     def unity_sum(self):
         """Every stem as recorded, summed at unity gain: the balance the recording itself carries."""
