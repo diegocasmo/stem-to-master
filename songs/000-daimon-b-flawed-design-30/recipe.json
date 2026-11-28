@@ -755,7 +755,7 @@
     "id": "master.drive",
     "plugin": "Gain",
     "settings": {
-     "gain_db": 5.3272
+     "gain_db": 5.953
     }
    },
    {
@@ -779,7 +779,7 @@
     }
    }
   ],
-  "target_lufs": -9.0
+  "target_lufs": -8.5
  },
  "decisions": [
   {
@@ -2869,6 +2869,10 @@
     "trial_master_loss_db": {
      "kick_low": 3.87,
      "snare_body": 2.26
+    },
+    "compensation_db": {
+     "kick_low": 0.0,
+     "snare_body": 2.26
     }
    }
   },
@@ -2878,8 +2882,8 @@
    "outcome": "kept",
    "numbers": {
     "range_db": [
-     13.27,
-     14.47
+     9.4,
+     10.6
     ],
     "tried": [
      {
@@ -2919,7 +2923,7 @@
       "kick_low": 6.46
      }
     ],
-    "fader_db": 9.34
+    "fader_db": 6.34
    }
   },
   {
@@ -2934,79 +2938,10 @@
     "tried": [
      {
       "step_db": 0,
-      "snare_body": 13.73
+      "snare_body": 13.84
      }
     ],
     "fader_db": 4.74
-   }
-  },
-  {
-   "move": "master.back-off",
-   "target": "kick",
-   "outcome": "kept",
-   "numbers": {
-    "failed_crest_loss_db": {
-     "kick_low": 3.29,
-     "kick_click": 3.91,
-     "snare_body": 1.32,
-     "snare_crack": 1.88
-    },
-    "tried": [
-     {
-      "fader_db": 8.34,
-      "crest_loss_db": {
-       "kick_low": 2.8,
-       "kick_click": 3.36,
-       "snare_body": 1.1,
-       "snare_crack": 2.04
-      },
-      "master_punch": {
-       "kick_low": 9.26,
-       "kick_tail": -8.91,
-       "kick_click": 2.9,
-       "snare_body": 12.67,
-       "snare_crack": 5.83
-      },
-      "held": true,
-      "gates": true
-     },
-     {
-      "fader_db": 7.34,
-      "crest_loss_db": {
-       "kick_low": 2.23,
-       "kick_click": 3.02,
-       "snare_body": 1.08,
-       "snare_crack": 2.17
-      },
-      "master_punch": {
-       "kick_low": 9.18,
-       "kick_tail": -8.78,
-       "kick_click": 2.67,
-       "snare_body": 12.75,
-       "snare_crack": 5.7
-      },
-      "held": true,
-      "gates": true
-     },
-     {
-      "fader_db": 6.34,
-      "crest_loss_db": {
-       "kick_low": 1.45,
-       "kick_click": 2.48,
-       "snare_body": 1.13,
-       "snare_crack": 2.28
-      },
-      "master_punch": {
-       "kick_low": 9.11,
-       "kick_tail": -8.78,
-       "kick_click": 2.64,
-       "snare_body": 12.71,
-       "snare_crack": 5.61
-      },
-      "held": true,
-      "gates": true
-     }
-    ]
    }
   },
   {
@@ -3014,7 +2949,7 @@
    "target": "master",
    "outcome": "kept",
    "numbers": {
-    "target_lufs": -9.0,
+    "target_lufs": -8.5,
     "tried": [
      {
       "target_lufs": -7.0,
@@ -3022,22 +2957,22 @@
        {
         "clip_dbfs": -2.0,
         "crest_loss_db": {
-         "kick_low": 4.8,
-         "kick_click": 4.5,
-         "snare_body": 2.15,
-         "snare_crack": 3.04
+         "kick_low": 2.95,
+         "kick_click": 2.96,
+         "snare_body": 2.11,
+         "snare_crack": 3.5
         },
-        "drive_db": 7.3369
+        "drive_db": 7.8721
        },
        {
         "clip_dbfs": -3.0,
         "crest_loss_db": {
-         "kick_low": 5.61,
-         "kick_click": 4.71,
-         "snare_body": 2.73,
-         "snare_crack": 3.65
+         "kick_low": 3.82,
+         "kick_click": 2.96,
+         "snare_body": 2.69,
+         "snare_crack": 3.98
         },
-        "drive_db": 7.8135
+        "drive_db": 8.2842
        }
       ]
      },
@@ -3047,22 +2982,22 @@
        {
         "clip_dbfs": -2.0,
         "crest_loss_db": {
-         "kick_low": 4.36,
-         "kick_click": 4.38,
-         "snare_body": 1.88,
-         "snare_crack": 2.83
+         "kick_low": 2.55,
+         "kick_click": 2.88,
+         "snare_body": 1.7,
+         "snare_crack": 3.16
         },
-        "drive_db": 6.6212
+        "drive_db": 7.2097
        },
        {
         "clip_dbfs": -3.0,
         "crest_loss_db": {
-         "kick_low": 5.27,
-         "kick_click": 4.66,
-         "snare_body": 2.43,
-         "snare_crack": 3.35
+         "kick_low": 3.42,
+         "kick_click": 2.92,
+         "snare_body": 2.31,
+         "snare_crack": 3.86
         },
-        "drive_db": 7.0565
+        "drive_db": 7.5605
        }
       ]
      },
@@ -3072,22 +3007,22 @@
        {
         "clip_dbfs": -2.0,
         "crest_loss_db": {
-         "kick_low": 4.02,
-         "kick_click": 4.18,
-         "snare_body": 1.71,
-         "snare_crack": 2.53
+         "kick_low": 2.21,
+         "kick_click": 2.8,
+         "snare_body": 1.45,
+         "snare_crack": 2.84
         },
-        "drive_db": 5.9476
+        "drive_db": 6.5683
        },
        {
         "clip_dbfs": -3.0,
         "crest_loss_db": {
-         "kick_low": 4.8,
-         "kick_click": 4.5,
-         "snare_body": 2.15,
-         "snare_crack": 3.01
+         "kick_low": 2.95,
+         "kick_click": 2.96,
+         "snare_body": 2.11,
+         "snare_crack": 3.5
         },
-        "drive_db": 6.3353
+        "drive_db": 6.8708
        }
       ]
      },
@@ -3097,63 +3032,38 @@
        {
         "clip_dbfs": -2.0,
         "crest_loss_db": {
-         "kick_low": 3.63,
-         "kick_click": 4.06,
-         "snare_body": 1.63,
-         "snare_crack": 2.21
+         "kick_low": 1.86,
+         "kick_click": 2.63,
+         "snare_body": 1.28,
+         "snare_crack": 2.61
         },
-        "drive_db": 5.2917
+        "drive_db": 5.953
        },
        {
         "clip_dbfs": -3.0,
         "crest_loss_db": {
-         "kick_low": 4.36,
-         "kick_click": 4.38,
-         "snare_body": 1.88,
-         "snare_crack": 2.79
+         "kick_low": 2.55,
+         "kick_click": 2.88,
+         "snare_body": 1.7,
+         "snare_crack": 3.16
         },
-        "drive_db": 5.6202
-       }
-      ]
-     },
-     {
-      "target_lufs": -9.0,
-      "tried": [
-       {
-        "clip_dbfs": -2.0,
-        "crest_loss_db": {
-         "kick_low": 3.29,
-         "kick_click": 3.91,
-         "snare_body": 1.32,
-         "snare_crack": 1.88
-        },
-        "drive_db": 4.6463
-       },
-       {
-        "clip_dbfs": -3.0,
-        "crest_loss_db": {
-         "kick_low": 4.02,
-         "kick_click": 4.18,
-         "snare_body": 1.71,
-         "snare_crack": 2.53
-        },
-        "drive_db": 4.9474
+        "drive_db": 6.209
        }
       ]
      }
     ],
     "crest_loss_db": {
-     "kick_low": 1.45,
-     "kick_click": 2.48,
-     "snare_body": 1.13,
-     "snare_crack": 2.28
+     "kick_low": 1.86,
+     "kick_click": 2.63,
+     "snare_body": 1.28,
+     "snare_crack": 2.61
     },
     "master_punch": {
-     "kick_low": 9.11,
-     "kick_tail": -8.78,
-     "kick_click": 2.64,
-     "snare_body": 12.71,
-     "snare_crack": 5.61
+     "kick_low": 8.7,
+     "kick_tail": -8.43,
+     "kick_click": 2.49,
+     "snare_body": 12.56,
+     "snare_crack": 5.28
     }
    }
   }

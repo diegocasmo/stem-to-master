@@ -1757,6 +1757,10 @@
     "trial_master_loss_db": {
      "kick_low": 1.44,
      "snare_body": 1.72
+    },
+    "compensation_db": {
+     "kick_low": 1.44,
+     "snare_body": 1.72
     }
    }
   },

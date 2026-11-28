@@ -2806,6 +2806,10 @@
     "trial_master_loss_db": {
      "kick_low": 1.91,
      "snare_body": 3.2
+    },
+    "compensation_db": {
+     "kick_low": 1.91,
+     "snare_body": 3.0
     }
    }
   },
@@ -2889,8 +2893,8 @@
    "outcome": "kept",
    "numbers": {
     "range_db": [
-     13.3,
-     16.1
+     13.1,
+     15.9
     ],
     "tried": [
      {
