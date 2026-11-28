@@ -44,12 +44,18 @@ Goal: a crack that cuts through dense guitars, a body with weight, and hits that
 - **Needed if:** snare crack prominence (2-8 kHz) in the full mix is under `SNARE_CRACK_PROMINENCE` 7.0 dB.
 - **Worked if:** crack prominence rises by at least 0.5 dB. The last gain that passed is kept.
 
+### snare.timed-crack
+- **Why:** a sustained crack boost can brighten the snare's bleed and tail without making its hits stand out in the master.
+- **Start:** after mix-bus.lowband, when the other final tone and attack moves are settled. Replace the snare.crack bell with +6 dB in 2-8 kHz from 8 ms before to 25 ms after each body-mic hit, with 4 ms ramps. Merge intervals that overlap or are separated by at most 4 ms. Re-solve drive once at the chosen loudness and clip level.
+- **Tool:** band-limited `Ride` on the snare bus.
+- **Needed if:** the snare has a body mic, its bus has a positive snare.crack bell, and master crack prominence is below 7 dB.
+- **Worked if:** master crack prominence rises by at least 0.75 dB and its absolute attack peak by at least 0.5 dB. Reference tone holds (the gate's 0.01 dB tolerance), no scored octave gap grows by over 0.2 dB, other drum prominences, absolute hit peaks and width hold within 0.5 dB, and the export gates pass with worst crest loss at most 2.9 dB. Otherwise restore the bell and original master chain.
+
 ## Not built
 
 - snare.bleed: no song needed it yet.
 - snare.body-crack: snare.crack is the crack boost; the body is set by snare.blend and balance.punch.
 - snare.compress: no song needed it yet.
 - snare.saturate: no song needed it yet.
-- snare.transient: no song needed it yet.
 - snare.clip: the master's clipper (master.clip) takes the hits' peaks instead.
 - snare.reverb: no song needed it yet.

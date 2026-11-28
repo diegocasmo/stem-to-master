@@ -2589,6 +2589,66 @@
      "125": -1.97
     }
    }
+  },
+  {
+   "move": "snare.timed-crack",
+   "target": "snare",
+   "outcome": "dropped: did not work",
+   "numbers": {
+    "before_punch": {
+     "kick_low": 15.13,
+     "kick_tail": -9.08,
+     "kick_click": 5.1,
+     "snare_body": 12.75,
+     "snare_crack": 5.08
+    },
+    "before_peaks_db": {
+     "kick_low": -4.23,
+     "kick_click": -12.88,
+     "snare_body": -4.04,
+     "snare_crack": -12.42
+    },
+    "hit_count": 45,
+    "segment_count": 45,
+    "master_punch": {
+     "kick_low": 15.15,
+     "kick_tail": -9.1,
+     "kick_click": 5.1,
+     "snare_body": 12.44,
+     "snare_crack": 7.77
+    },
+    "peaks_db": {
+     "kick_low": -4.26,
+     "kick_click": -12.91,
+     "snare_body": -4.66,
+     "snare_crack": -9.77
+    },
+    "crest_loss_db": {
+     "kick_low": 0.44,
+     "kick_click": 0.9,
+     "snare_body": 1.32,
+     "snare_crack": 3.79
+    },
+    "reference_tone": [
+     5.66,
+     5.72
+    ],
+    "worst_octave_growth_db": 0.22,
+    "width_db": -1.26,
+    "true_peak_db": -1.26,
+    "lufs": -8.5,
+    "checks": {
+     "crack_gain": true,
+     "crack_peak_gain": true,
+     "tone": false,
+     "punch": true,
+     "absolute_peaks": false,
+     "crest_loss": false,
+     "width": true,
+     "true_peak": true,
+     "loudness": true
+    }
+   }
   }
  ]
 }

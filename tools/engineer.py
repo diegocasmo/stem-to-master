@@ -463,7 +463,7 @@ class Engineer:
 
     def stages(self):
         return ["setup_stage", "tracks_stage", "drums_stage", "balance_stage", "context_stage", "glue_stage",
-                "rebalance_stage", "master_stage", "masking_stage", "lowmid_stage", "lowband_stage"]
+                "rebalance_stage", "master_stage", "masking_stage", "lowmid_stage", "lowband_stage", "timed_crack_stage"]
 
     # ---------- recipe helpers ----------
 
@@ -1755,6 +1755,96 @@ class Engineer:
         (self.recipe["mix"]["inserts"] if target == "mix" else self.bus(target).setdefault("inserts", [])).append(insert)
         self.recipe["master"]["inserts"] = chain
         self.log(move, target, "kept", numbers | {"kept": insert["settings"]})
+
+    def timed_crack_stage(self, pool):
+        """Replace sustained crack EQ with attack-only gain, judged on the final master."""
+        if not self.has("snare"):
+            return
+        move = "snare.timed-crack"
+        bus = self.bus("snare")
+        inserts0 = bus["inserts"]
+        static = next((i for i in inserts0 if i["id"] == "snare.crack" and i["settings"]["gain_db"] > 0), None)
+        if static is None:
+            self.log(move, "snare", "dropped: no static crack boost", {})
+            return
+        if not any(not t["sample"] for t in self.tracks_of("snare")):
+            self.log(move, "snare", "dropped: no body mic", {})
+            return
+        mixer = self.mixer()
+        _, master = mixer.render(pool)
+        kick_s, snare_s = self.drum_times(mixer)
+        p0 = punch_of(master, self.rate, kick_s, snare_s)
+        key = "snare_crack"
+        numbers = {"before_punch": p0}
+        if p0[key] is None or p0[key] >= self.SNARE_CRACK_PROMINENCE:
+            self.log(move, "snare", "dropped: not needed", numbers)
+            return
+        peaks0 = attack_peaks(master, self.rate, kick_s, snare_s)
+        if key not in peaks0:
+            self.log(move, "snare", "dropped: no measurable attack peak", numbers)
+            return
+
+        segments = []
+        for hit in snare_s:
+            start, end = max(0.0, float(hit) - 0.008), float(hit) + 0.025
+            # A gap shorter than the ramp would make the gain dip between adjacent hits.
+            if segments and start <= segments[-1][1] + 0.004:
+                segments[-1][1] = end
+            else:
+                segments.append([start, end, 6.0])
+        insert = {"id": move, "plugin": "Ride",
+                  "settings": {"segments": segments, "band_hz": [2000, 8000], "ramp_ms": 4}}
+        candidate = [i for i in inserts0 if i is not static] + [insert]
+        tone0 = self.reference_bands(master)
+        width0 = meters.side_mid_db(meters.filtered(master[:, self.dense], self.rate, 500, 8000))
+        chain0 = self.recipe["master"]["inserts"]
+        clip = next(i["settings"]["threshold_db"] for i in chain0 if i["id"] == "master.clip")
+        drive0 = getattr(self, "_last_drive", None)
+        numbers |= {"before_peaks_db": peaks0, "hit_count": len(snare_s), "segment_count": len(segments)}
+        bus["inserts"] = candidate
+        try:
+            trial = self.rendered(pool)
+            new_mix = trial.node_audio("mix")
+            self._last_drive = chain0[0]["settings"]["gain_db"]
+            out, chain, level = self.trial(new_mix, trial.nodes["mix"][0], clip_db=clip)
+        except RuntimeError as error:
+            self.log(move, "snare", "dropped: trial failed", numbers | {"error": str(error)[:120]})
+            return
+        finally:
+            bus["inserts"] = inserts0
+            self._last_drive = drive0
+
+        p = punch_of(out, self.rate, kick_s, snare_s)
+        peaks = attack_peaks(out, self.rate, kick_s, snare_s)
+        loss = self.crest_loss(new_mix, out, kick_s, snare_s)
+        width = meters.side_mid_db(meters.filtered(out[:, self.dense], self.rate, 500, 8000))
+        tone = self.reference_bands(out)
+        scored = [k for k in tone0 if max(tone0[k]["value"], tone[k]["value"]) >= -40]
+        distances = [r2(sum(abs(bands[k]["outside"]) for k in scored)) for bands in (tone0, tone)]
+        growth = max((r2(abs(tone[k]["outside"]) - abs(tone0[k]["outside"])) for k in scored), default=0.0)
+        peak = meters.true_peak_db(out)
+        checks = {
+            "crack_gain": p[key] is not None and r2(p[key] - p0[key]) >= 0.75,
+            "crack_peak_gain": key in peaks and r2(peaks[key] - peaks0[key]) >= 0.5,
+            "tone": bool(scored) and r2(distances[1] - distances[0]) <= 0.01 and growth <= 0.2,
+            "punch": self.master_punch_ok(p) and all(p[k] is not None and r2(p[k] - p0[k]) >= -HOLD_DB
+                                                    for k in peaks0),
+            "absolute_peaks": all(k in peaks and r2(peaks[k] - v) >= -HOLD_DB for k, v in peaks0.items()),
+            "crest_loss": max(loss.values(), default=0) <= 2.9,
+            "width": width >= max(width0 - HOLD_DB, self.MIN_SIDE_MID_DB),
+            "true_peak": peak <= self.TARGET_TP,
+            "loudness": abs(level - self.TARGET_LUFS) <= 0.05,
+        }
+        numbers |= {"master_punch": p, "peaks_db": peaks, "crest_loss_db": loss, "reference_tone": distances,
+                    "worst_octave_growth_db": growth, "width_db": r2(width), "true_peak_db": r2(peak),
+                    "lufs": r2(level), "checks": {k: bool(v) for k, v in checks.items()}}
+        if all(checks.values()):
+            bus["inserts"] = candidate
+            self.recipe["master"]["inserts"] = chain
+            self._last_drive = chain[0]["settings"]["gain_db"]
+            self.log(move, "snare", "kept", numbers)
+        else:
+            self.log(move, "snare", "dropped: did not work", numbers)
 
     # ---------- export: render the recipe as written, check the file written ----------
 
