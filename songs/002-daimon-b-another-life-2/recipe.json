@@ -2145,6 +2145,76 @@
    }
   },
   {
+   "move": "master.louder",
+   "target": "master",
+   "outcome": "dropped: did not work",
+   "numbers": {
+    "base_target_lufs": -8.5,
+    "searched": [
+     {
+      "target_lufs": -7.0,
+      "drum": "snare",
+      "skipped": "the other drum's punch is lost",
+      "lost": [
+       "kick_low"
+      ]
+     },
+     {
+      "target_lufs": -7.5,
+      "drum": "snare",
+      "tried": [
+       {
+        "fader_db": -0.48,
+        "crest_loss_db": {
+         "kick_low": 0.87,
+         "kick_click": 1.05,
+         "snare_body": 1.53,
+         "snare_crack": 3.09
+        },
+        "master_punch": {
+         "kick_low": 14.73,
+         "kick_tail": -8.67,
+         "kick_click": 4.94,
+         "snare_body": 11.84,
+         "snare_crack": 4.41
+        },
+        "reference_tone": 6.22,
+        "held": false,
+        "gates": true,
+        "tone": true
+       }
+      ]
+     },
+     {
+      "target_lufs": -8.0,
+      "drum": "snare",
+      "tried": [
+       {
+        "fader_db": -0.48,
+        "crest_loss_db": {
+         "kick_low": 0.63,
+         "kick_click": 0.93,
+         "snare_body": 1.22,
+         "snare_crack": 2.9
+        },
+        "master_punch": {
+         "kick_low": 14.97,
+         "kick_tail": -8.88,
+         "kick_click": 5.06,
+         "snare_body": 12.15,
+         "snare_crack": 4.6
+        },
+        "reference_tone": 6.19,
+        "held": false,
+        "gates": true,
+        "tone": true
+       }
+      ]
+     }
+    ]
+   }
+  },
+  {
    "move": "master.limit",
    "target": "master",
    "outcome": "kept",
@@ -2264,7 +2334,8 @@
      "kick_click": 5.11,
      "snare_body": 12.68,
      "snare_crack": 5.02
-    }
+    },
+    "reference_tone": 6.34
    }
   }
  ]

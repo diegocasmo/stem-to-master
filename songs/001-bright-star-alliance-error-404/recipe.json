@@ -1967,7 +1967,8 @@
      "kick_click": 3.16,
      "snare_body": 10.54,
      "snare_crack": 4.01
-    }
+    },
+    "reference_tone": 5.47
    }
   }
  ]
