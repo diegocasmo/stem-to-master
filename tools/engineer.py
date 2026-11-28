@@ -1330,13 +1330,22 @@ class Engineer:
 
     def rebalance_stage(self, pool):
         """Downstream re-decided once after the upstream changes. The punch that counts is the master's: a trial
-        master at the release loudness shows how much each drum loses there, and the mix targets add that back."""
+        master at the release loudness shows how much each drum loses there, but compensation is capped when
+        that loss already exceeds the crest-loss budget."""
         mixer = self.rendered(pool)
         best, _ = self.master_select(mixer, mixer.nodes["mix"][1])
         loss = best[2] if best else {}
         loss = {k: max(0.0, loss.get(k, 0.0)) for k in ("kick_low", "snare_body")}
-        self.log("balance.punch-targets", "mix", "measured", {"trial_master_loss_db": loss})
-        self.punch_faders(mixer, loss)
+        compensation = {k: self.punch_compensation(v) for k, v in loss.items()}
+        self.log("balance.punch-targets", "mix", "measured",
+                 {"trial_master_loss_db": loss, "compensation_db": compensation})
+        self.punch_faders(mixer, compensation)
+
+    def punch_compensation(self, loss):
+        # Adding back an already excessive loss sends the drum deeper into the clipper.
+        if loss > self.CREST_LOSS_DB + HOLD_DB:
+            return 0.0
+        return max(0.0, min(loss, self.CREST_LOSS_DB))
 
     # ---------- stage 7: the master ----------
 
@@ -1404,9 +1413,13 @@ class Engineer:
                 best = (worst, chain, loss, punch_of(out, self.rate, kick_s, snare_s))
         return best, tried
 
+    def master_punch_ok(self, punch):
+        return all(punch.get(k) is None or punch[k] >= floor for k, floor in
+                   (("kick_low", self.KICK_GATE_DB), ("snare_body", self.SNARE_GATE_DB)))
+
     def master_stage(self, pool):
-        """The profile's loudness is accepted only if kick and snare lose at most 3 dB of punch; otherwise the release
-        loudness steps down by 0.5 LU (2 LU at most) and the quietest step is kept with its gate failing if none passes."""
+        """The profile's loudness is accepted only if kick and snare keep their absolute punch and lose at most
+        3 dB; otherwise the release loudness steps down by 0.5 LU (2 LU at most)."""
         mixer = self.rendered(pool)
         tried_all, chosen = [], None
         for target in self.LOUDNESS_STEPS:
@@ -1416,7 +1429,7 @@ class Engineer:
             if best is None:
                 continue
             chosen = (target, best)
-            if best[0] <= self.CREST_LOSS_DB:
+            if best[0] <= self.CREST_LOSS_DB and self.master_punch_ok(best[3]):
                 break
         if chosen is None:
             raise RuntimeError(f"no master chain reached the release loudness: {tried_all}")
@@ -1447,8 +1460,7 @@ class Engineer:
                 continue
             punch = found[3]
             held = all(punch[k] >= failed[3][k] - HOLD_DB for k in failed[2])
-            gates = all(punch.get(k) is None or punch[k] >= floor for k, floor in
-                        (("kick_low", self.KICK_GATE_DB), ("snare_body", self.SNARE_GATE_DB)))
+            gates = self.master_punch_ok(punch)
             tried.append({"fader_db": fader, "crest_loss_db": found[2], "master_punch": punch, "held": held, "gates": gates})
             if found[0] <= self.CREST_LOSS_DB and held and gates:
                 self.log("master.back-off", name, "kept", {"failed_crest_loss_db": failed[2], "tried": tried})

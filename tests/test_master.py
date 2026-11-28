@@ -1,3 +1,4 @@
+import pytest
 import soundfile
 
 import engineer
@@ -30,3 +31,27 @@ def test_export_releases_only_a_master_at_profile_loudness_under_the_true_peak_c
     assert not (renders / "run.json").exists()
     assert not checks["gates"]["loudness"] and not checks["gates"]["true_peak"]
     assert (renders / "master-failed-gates.wav").exists() and not (renders / "master.wav").exists()
+
+
+@pytest.mark.parametrize("loss, compensation", [(0.0, 0.0), (2.0, 2.0), (3.0, 3.0), (3.25, 3.0), (3.5, 3.0), (3.51, 0.0), (4.0, 0.0)])
+def test_rebalance_caps_compensation_when_the_master_cannot_keep_it(loss, compensation):
+    eng = engineer.Engineer.__new__(engineer.Engineer)
+    assert eng.punch_compensation(loss) == pytest.approx(compensation)
+
+
+def test_master_search_skips_crest_safe_target_with_insufficient_punch(monkeypatch):
+    from types import SimpleNamespace
+
+    eng = engineer.Engineer.__new__(engineer.Engineer)
+    eng.LOUDNESS_STEPS = (-7.0, -7.5)
+    eng.recipe = {"master": {}, "decisions": []}
+    mixer = SimpleNamespace(nodes={"mix": ("key", None)})
+    monkeypatch.setattr(eng, "rendered", lambda pool: mixer)
+
+    def select(mixer, mix):
+        kick = eng.KICK_GATE_DB - 0.1 if eng.TARGET_LUFS == -7.0 else eng.KICK_GATE_DB
+        return (2.9, [], {"kick_low": 2.9}, {"kick_low": kick}), []
+
+    monkeypatch.setattr(eng, "master_select", select)
+    eng.master_stage(None)
+    assert eng.recipe["master"]["target_lufs"] == -7.5

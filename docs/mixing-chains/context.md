@@ -25,7 +25,7 @@ Goal: moves on the whole song or the full mix: what each stem is, where the full
 
 ### balance.punch
 - **Why:** kick and snare must stand out of the full mix within the officials' range; a fader is the cleanest way there. Inside the range the fader stays, so the moves in front of it keep their effect.
-- **Start:** kick fader for kick low prominence, snare fader for snare body prominence, in the full mix. Steps 0 to +9 dB, then -1 to -6 dB, limited to 9 dB over and 6 dB under the static balance. The range's top rises to the drum's prominence in the raw stems summed at unity, so a drum the recording itself puts that far out is not pulled under it. Ranges: `MASTER_KICK_RANGE` 9.4-10.6 dB and `MASTER_SNARE_RANGE` 10.1-12.9 dB, raised by the master's loss: `MIX_PUNCH_LOSS` (kick 2.5, snare 1.5 dB) here, the measured loss from balance.punch-targets in rebalance.
+- **Start:** kick fader for kick low prominence, snare fader for snare body prominence, in the full mix. Steps 0 to +9 dB, then -1 to -6 dB, limited to 9 dB over and 6 dB under the static balance. The range's top rises to the drum's prominence in the raw stems summed at unity, so a drum the recording itself puts that far out is not pulled under it. Ranges: `MASTER_KICK_RANGE` 9.4-10.6 dB and `MASTER_SNARE_RANGE` 10.1-12.9 dB, raised by the master's loss: `MIX_PUNCH_LOSS` (kick 2.5, snare 1.5 dB) here, the bounded compensation from balance.punch-targets in rebalance.
 - **Tool:** bus `fader_db`.
 - **Needed if:** the bus exists and has at least 4 hits.
 - **Worked if:** if step 0 is in the range, the fader stays. Else the step closest to the range wins (the smaller move on a tie). If the highest step lifts the measure by less than 1 dB and it is under the range, the fader stays. Kept if the fader moved; else "dropped: in range", or "dropped: the fader cannot reach the range" when it stays outside it.
@@ -66,11 +66,11 @@ Goal: moves on the whole song or the full mix: what each stem is, where the full
 - **Worked if:** as presence, upward only. A rest over 1 dB goes to mix-bus.top.
 
 ### balance.punch-targets
-- **Why:** the punch that counts is the master's. The master costs some punch, so the mix must carry that much more.
+- **Why:** the punch that counts is the master's. The master costs some punch, but adding back excessive loss drives the drums further into the clipper.
 - **Start:** after glue, a trial master (as master.limit, at the profile loudness) on the current mix measures the crest loss of kick low and snare body.
-- **Tool:** none; a measure. balance.punch then runs again with these losses.
+- **Tool:** none; a measure. balance.punch then runs again with bounded compensation.
 - **Needed if:** always.
-- **Worked if:** logged as measured. Each loss counts only when positive.
+- **Worked if:** logged as measured. Each positive loss up to CREST_LOSS_DB is compensated in full. Losses up to HOLD_DB over that budget are capped at CREST_LOSS_DB; larger losses get no compensation.
 
 ## Not built
 
