@@ -47,7 +47,7 @@ No published metric measures punch on a finished master, and a master can sit in
 
 ## Measures
 
-- **Hit times:** `punch.drum_hits` finds kick hits in 30-150 Hz and snare hits in 1-8 kHz (`hits.py` detection on the band's energy), so bleed of the other drum is not counted. Other sources use `hits.py` on the full band.
+- **Hit times:** `punch.drum_hits` finds kick hits in 30-150 Hz on the kick bus and snare hits in 1-8 kHz (`hits.py` detection on the band's energy), so bleed of the other drum is not counted. Snare hits come from the snare mic with the most 150-350 Hz as recorded (the bus when the snare is only samples): a bottom mic's wires buzz on kick hits, which the bus would count as snare hits. Other sources use `hits.py` on the full band.
 - **Prominence:** `punch.prominence`, per hit: band power in 5 ms frames (4th-order zero-phase band-pass), the smoothed peak from 30 ms before to 40 ms after the hit, over the median of 130-50 ms before and 70-150 ms after, in dB. The median over hits is used. Bands: kick low 40-120 Hz, kick click 2-6 kHz, snare body 150-350 Hz, snare crack 2-8 kHz.
 - **Kick tail:** `punch.tail`, per hit: the 40-120 Hz level 80-180 ms after the hit over its peak from 10 ms before to 40 ms after, in dB. Higher is a longer tail.
 - **Hit stats:** `hits.py` per hit: level (envelope peak in the first 25 ms), attack (energy 0-25 ms over 30-100 ms), tail (80-200 ms over 0-30 ms), and off-hit bleed (mean power outside 20 ms before to 200 ms after hits, over mean power in the first 100 ms of hits, per band).
