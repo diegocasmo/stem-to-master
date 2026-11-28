@@ -40,7 +40,7 @@ Each move has **Needed if** (a measured condition that justifies a trial) and **
 - Hits are found once, on the input, and every one is measured again after processing. Finding them again on the output would hide the soft hits a step lost.
 - Source moves are judged on the source. Context moves are judged on the full mix with the candidate in place (`mix_of`: the drums bus and mix bus run through their inserts). Tone and balance moves (`balance.fader`, `lowmid.cut`, `presence`, `air`, `top`, `guitars.lead-space`) read the full-band frames; prominence (punch faders, ducks, `kick.click`, `snare.crack`, `drum-bus.glue`) is read over the whole song; `sub.cut` is judged on its own bus.
 - A move applies to each source it names: a song with five toms decides `toms.clean` for each tom.
-- Full-mix limits are rules in `Engineer` (for example `KICK_LOW_PROMINENCE`), the same for every song. The profile's references are only a printed comparison at export; nothing reads them back.
+- Full-mix limits are rules in `Engineer` (for example `KICK_LOW_PROMINENCE`), the same for every song. The profile's references are compared at export and in the merge gate, not used to set the mix.
 - A rule changes only with measurements from a song, and the reason goes in the code next to the constant.
 
 No published metric measures punch on a finished master, and a master can sit inside the references' range on every proxy and still sound amateur. So the engineer judges punch by its own hit measures, and the master by how much punch it costs.

@@ -1430,10 +1430,11 @@ class Engineer:
     # ---------- export: render the recipe as written, check the file written ----------
 
     def export(self, pool):
-        mixer = self.mixer()
-        mix, master = mixer.render(pool)
         out = self.song / "renders"
         out.mkdir(exist_ok=True)
+        (out / "run.json").unlink(missing_ok=True)
+        mixer = self.mixer()
+        mix, master = mixer.render(pool)
         soundfile.write(out / "mix.wav", mix.T, self.rate, subtype="FLOAT")
         temp = out / "master.tmp.wav"
         soundfile.write(temp, master.T, self.rate, subtype="PCM_24")
