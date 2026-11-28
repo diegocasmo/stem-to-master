@@ -14,7 +14,9 @@ Mix and master a song from its aligned stems like an engineer in a DAW, to sound
 
 ## Workflow
 
+- Song 030 is the main benchmark: it has no official release, so measure it against the profile references.
+
 - One change per PR: a branch from latest origin/main, assigned to diegocasmo, squash merged. Never force push.
-- Merge gate: `uv run pytest` passes. A change to render, engineer or grade also needs `uv run tools/gate.py <before songs dir> <after songs dir>` to pass for every benchmark: every export check passes, each cold render takes under 100 s, tone moves no further from the profile references, and no punch or width measure drops by more than 1.5 dB. Include the before/after report in the PR. The official grade is a diagnostic, not a gate.
+- Merge gate: `uv run pytest` passes. A change to render, engineer or grade also needs `uv run tools/gate.py <before songs dir> <after songs dir>` to pass for all five benchmarks (000-003 and 030): every export check passes, each cold render takes under 100 s, tone moves no further from the profile references, and no punch or width measure drops by more than 1.5 dB. Include the before/after report in the PR. The official grade is a diagnostic, not a gate.
 - Then one review by Claude and Codex: only P1/P2 block; P3 and style become issues. At most 2 rounds.
 - Audio stays on this Mac: never commit, upload or attach it.
