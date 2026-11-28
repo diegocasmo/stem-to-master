@@ -3235,6 +3235,12 @@
      "q": 0.7
     }
    }
+  },
+  {
+   "move": "snare.timed-crack",
+   "target": "snare",
+   "outcome": "dropped: no static crack boost",
+   "numbers": {}
   }
  ]
 }

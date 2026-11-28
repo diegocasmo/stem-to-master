@@ -33,7 +33,8 @@ Each move is a heading `### <id>`, where `<id>` is exactly the id the engineer l
 9. **masking:** a cut on the accompaniment that masks the drum attack furthest from its rule (master.md).
 10. **lowmid:** a broad low-mid bell on the mix bus when the master's 250 or 500 Hz octave is over the references (mix-bus.md).
 11. **lowband:** the same cut at 63 or 125 Hz, on the guitar bus at 125 Hz (mix-bus.md).
-12. **export:** render the recipe, write the 24-bit master, check the gates.
+12. **timed_crack:** try attack-only gain instead of static snare crack EQ against the final master (snare.md).
+13. **export:** render the recipe, write the 24-bit master, check the gates.
 
 ## How to try a move
 

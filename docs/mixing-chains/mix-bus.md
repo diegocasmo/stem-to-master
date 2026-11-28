@@ -35,7 +35,7 @@ The mix bus takes the rest of a tone move from context.md (presence, air, top) a
 
 ### mix-bus.lowband
 - **Why:** the same build-up one octave pair lower. At 125 Hz the hard-panned guitar pair carries nearly all of the mix's low side (the bass and kick carry the low mid), so cutting the guitars there also narrows the lows toward the references, which pan alone can't do.
-- **Start:** last, after mix-bus.lowmid, at the chosen release loudness. Take the master's 63 Hz or 125 Hz octave, whichever sits further over the references' spread. Two candidates, to keep the run short:
+- **Start:** after mix-bus.lowmid, at the chosen release loudness. Take the master's 63 Hz or 125 Hz octave, whichever sits further over the references' spread. Two candidates, to keep the run short:
   - 125 Hz with a `gtr` bus: a low shelf on `gtr` at 150 Hz, -1 dB (Q 0.707), then a bell on `mix` at 125 Hz, -0.5 dB.
   - Otherwise (63 Hz, where the guitars are already high-passed, or no guitar bus): a bell on `mix` at that octave, -1 then -0.5 dB.
 - **Tool:** `LowShelfFilter` on `gtr` (id guitars.lowband) or `PeakFilter` on `mix` (id mix-bus.lowband), Q 0.7. Keep the chosen loudness and clip level, re-solving the master drive for each cut.
