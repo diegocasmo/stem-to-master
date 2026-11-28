@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 
 import pytest
@@ -80,3 +81,19 @@ def test_missing_punch_is_not_a_pass(baseline, value):
     with pytest.raises(ValueError):
         gate.compare(baseline, after, {"63": band(-20)}, {"63": band(-20)},
                      {"cold": True, "total_s": 90})
+
+
+
+def test_no_official_is_diagnostic(tmp_path, baseline, monkeypatch, capsys):
+    before, after = (tmp_path / phase / "030" for phase in ("before", "after"))
+    for song in (before, after):
+        renders = song / "renders"
+        renders.mkdir(parents=True)
+        (renders / "checks.json").write_text(json.dumps(baseline))
+        (renders / "run.json").write_text(json.dumps({"cold": True, "total_s": 90}))
+    monkeypatch.setattr(gate, "reference_bands", lambda song: ({"63": band(-20)}, []))
+    assert gate.report(before, after)
+    assert capsys.readouterr().out.count("no official") == 2
+    baseline["gates"]["width"] = False
+    (after / "renders" / "checks.json").write_text(json.dumps(baseline))
+    assert not gate.report(before, after)

@@ -6,7 +6,6 @@ Gaps are ours minus official. The official is used only here, never by the pipel
 """
 import argparse
 import json
-import time
 from pathlib import Path
 
 import numpy as np
@@ -100,6 +99,10 @@ def vocal_mask(song, notes, rate, length, frames):
 
 def grade(song, master_path=None):
     song = Path(song)
+    if not (song / "official.wav").exists():
+        return {"song": song.name, "status": "no official", "pass": None,
+                "pass_measured": None, "pass_strict": None, "excess": None,
+                "total": None, "excess_strict": None, "total_strict": None}
     notes = json.loads((song / "notes.json").read_text())
     path = master_path or song / "renders" / "master.wav"
     if not Path(path).exists():
@@ -242,6 +245,8 @@ def grade(song, master_path=None):
 
 
 def line(g):
+    if g.get("status") == "no official":
+        return f"{g['song'][:24]:24s} no official"
     b = " ".join(f"{k}:{v:+.1f}" if v is not None else f"{k}:-" for k, v in g["bands"].items())
     p = " ".join(f"{k}:{v:+.1f}" for k, v in g["punch"].items() if v is not None)
     w = " ".join(f"{k}:{v:+.1f}" if v is not None else f"{k}:-" for k, v in g["width"].items())
@@ -261,12 +266,13 @@ def main():
     results = [grade(s, args.master) for s in args.songs]
     for g in results:
         print(line(g))
-    summary = {"time": time.strftime("%Y-%m-%d %H:%M"), "label": args.label,
-               "excess_sum": r2(sum(g["excess"] for g in results)), "total_sum": r2(sum(g["total"] for g in results)),
-               "results": results}
-    summary["excess_strict_sum"] = r2(sum(g["excess_strict"] for g in results))
-    print(f"SUM excess={summary['excess_sum']} total={summary['total_sum']} all_pass={all(g['pass'] for g in results)} "
-          f"| strict excess={summary['excess_strict_sum']} all_pass={all(g['pass_strict'] for g in results)}")
+    scored = [g for g in results if g.get("status") != "no official"]
+    print(f"SUM scored={len(scored)}/{len(results)} "
+          f"excess={r2(sum(g['excess'] for g in scored)) if scored else None} "
+          f"total={r2(sum(g['total'] for g in scored)) if scored else None} "
+          f"all_scored_pass={all(g['pass'] for g in scored) if scored else None} "
+          f"| strict excess={r2(sum(g['excess_strict'] for g in scored)) if scored else None} "
+          f"all_scored_pass={all(g['pass_strict'] for g in scored) if scored else None}")
 
 
 if __name__ == "__main__":

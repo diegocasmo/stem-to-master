@@ -99,9 +99,9 @@ def timing(song):
 
 def official(song):
     try:
-        if not (song / "official.wav").exists():
-            return "n/a"
         result = grade.grade(song)
+        if result.get("status") == "no official":
+            return "no official"
         return f"{result['total']:.2f} / {result['excess']:.2f}"
     except Exception as error:
         return f"n/a ({error})"

@@ -1,0 +1,26 @@
+{
+ "source_stems": "030, the composer's own unreleased song: EZdrummer Metal Machine multi-mic drums, GroveBass and amp-sim guitars; exported from Logic at 48 kHz, resampled to 44.1 kHz and trimmed -6 dB",
+ "official": null,
+ "window_s": [
+  0.0,
+  31.5
+ ],
+ "excluded_vocal": [],
+ "excluded_di": [],
+ "stems": [
+  "01_Kick.wav",
+  "02_SnareTop.wav",
+  "03_SnareBottom.wav",
+  "04_Toms.wav",
+  "05_Overheads.wav",
+  "06_DrumsRoom.wav",
+  "07_DrumsRoom2.wav",
+  "08_Bass.wav",
+  "09_ElecGtr1.wav",
+  "10_ElecGtr1DT.wav",
+  "11_ElecGtr2.wav"
+ ],
+ "graded_spans_s": [],
+ "graded_s": 0.0,
+ "why_graded_spans": "no official release exists; measured against the profile references instead"
+}
