@@ -413,9 +413,6 @@ class Engineer:
     MIX_PUNCH_LOSS = {"kick_low": 2.5, "snare_body": 1.5}
     KICK_TAIL_DB = -14.0
     LOWMID_BUILDUP_DB = 2.5
-    AIR_TILT_DB = -10.5
-    PRESENCE_TILT_DB = -2.0
-    TOP_TILT_DB = -10.3
     CYMBAL_AIR_REF_DB = -4.3
     CYMBAL_AIR_SLOPE = 1.0
     KICK_CLICK_PROMINENCE = 5.0
@@ -436,6 +433,9 @@ class Engineer:
         self.profile_name = "instrumental-prog-metal"
         profile = json.loads((daw.ROOT / "profiles" / self.profile_name / "profile.json").read_text())
         self.TARGET_LUFS = float(profile["master_integrated_lufs"])
+        # The tone rules are the references' own spread: presence, air and top move only when the mix sits outside it.
+        self.TONE_RANGE_DB = {k: (min(r["tilts_db"][k] for r in profile["references"]), max(r["tilts_db"][k] for r in profile["references"]))
+                              for k in ("presence", "air", "top")}
         # From the release target down to the profile's floor in 0.5 LU steps (-7 to -9: the research found -9 defensible).
         self.MIN_LUFS = float(profile.get("master_min_integrated_lufs", self.TARGET_LUFS))
         self.LOUDNESS_STEPS = tuple(self.TARGET_LUFS - 0.5 * i for i in range(int(round((self.TARGET_LUFS - self.MIN_LUFS) / 0.5)) + 1))
@@ -1017,17 +1017,17 @@ class Engineer:
         self.duck_bass(self.rendered(pool))
         self.lowmid_owner(self.rendered(pool))
         self.source_sub(self.rendered(pool))
-        # Presence both ways: the four officials sit within 1.5 dB of each other here (masked -2.3, -3.0, -3.8, -2.4),
-        # across three bands and engineers, so dull or harsh guitars against their own low-mids are a fault.
+        # Presence both ways, to the near edge of the references' spread: under it the guitars are dull, over it harsh.
+        low, high = self.TONE_RANGE_DB["presence"]
         presence = lambda g: {"plugin": "PeakFilter", "settings": {"cutoff_frequency_hz": 3000.0, "gain_db": g, "q": 0.7}}
-        self.tilt(self.rendered(pool), "presence", (2000, 4000), (125, 250), self.PRESENCE_TILT_DB, 1, presence, (1.5, 3.0, 4.5, 6.0))
-        self.tilt(self.rendered(pool), "presence", (2000, 4000), (125, 250), self.PRESENCE_TILT_DB, -1, presence, (-1.5, -3.0, -4.5))
+        self.tilt(self.rendered(pool), "presence", (2000, 4000), (125, 250), low, 1, presence, (1.5, 3.0, 4.5, 6.0))
+        self.tilt(self.rendered(pool), "presence", (2000, 4000), (125, 250), high, -1, presence, (-1.5, -3.0, -4.5))
         # Air and top follow the cymbals as recorded: the further their brightness sits from the reference either way,
         # the less the rule lifts. A bright source needs less; the officials kept dull cymbals dull.
         shift = -self.CYMBAL_AIR_SLOPE * abs(self.cymbal_air(self.rendered(pool)) - self.CYMBAL_AIR_REF_DB)
-        self.tilt(self.rendered(pool), "air", (8000, 16000), (1000, 4000), self.AIR_TILT_DB + shift, 1,
+        self.tilt(self.rendered(pool), "air", (8000, 16000), (1000, 4000), self.TONE_RANGE_DB["air"][0] + shift, 1,
                   lambda g: {"plugin": "HighShelfFilter", "settings": {"cutoff_frequency_hz": 7000.0, "gain_db": g, "q": 0.707}}, (2.0, 4.0, 6.0))
-        self.tilt(self.rendered(pool), "top", (11300, 16000), (5600, 11300), self.TOP_TILT_DB + shift, 1,
+        self.tilt(self.rendered(pool), "top", (11300, 16000), (5600, 11300), self.TONE_RANGE_DB["top"][0] + shift, 1,
                   lambda g: {"plugin": "HighShelfFilter", "settings": {"cutoff_frequency_hz": 12000.0, "gain_db": g, "q": 0.707}}, (2.0, 4.0, 6.0))
         self.lead_space(pool)
         self.attack_eq(self.rendered(pool), "kick", "kick.click", "kick_click", 4000.0, self.KICK_CLICK_PROMINENCE)
@@ -1421,10 +1421,41 @@ class Engineer:
         if chosen is None:
             raise RuntimeError(f"no master chain reached the release loudness: {tried_all}")
         self.TARGET_LUFS = chosen[0]
+        if chosen[1][0] > self.CREST_LOSS_DB:
+            chosen = (chosen[0], self.back_off(pool, chosen[1]) or chosen[1])
         self.recipe["master"]["target_lufs"] = chosen[0]
         self.recipe["master"]["inserts"] = chosen[1][1]
         self.log("master.limit", "master", "kept", {"target_lufs": chosen[0], "tried": tried_all, "crest_loss_db": chosen[1][2],
                                                    "master_punch": chosen[1][3]})
+
+    def back_off(self, pool, failed):
+        """A drum the clipper flattens even at the quietest loudness is louder than the master can keep: the fader
+        moves that brought it there (punch faders aim at the mix) bought punch the clipper takes back. Its fader comes
+        down 1, 2, then 3 dB, within the punch faders' travel, until the master passes the crest loss with every punch
+        measure within HOLD_DB of the failed master and the kick and snare gates held. Returns that master or None."""
+        name = max(failed[2], key=failed[2].get).split("_")[0]
+        bus = self.bus(name)
+        start, tried = bus["fader_db"], []
+        for step in (1.0, 2.0, 3.0):
+            fader = round(start - step, 2)
+            if fader < self.static_faders[name] - 6:
+                break
+            bus["fader_db"] = fader
+            mixer = self.rendered(pool)
+            found, _ = self.master_select(mixer, mixer.nodes["mix"][1])
+            if found is None:
+                continue
+            punch = found[3]
+            held = all(punch[k] >= failed[3][k] - HOLD_DB for k in failed[2])
+            gates = all(punch.get(k) is None or punch[k] >= floor for k, floor in
+                        (("kick_low", self.KICK_GATE_DB), ("snare_body", self.SNARE_GATE_DB)))
+            tried.append({"fader_db": fader, "crest_loss_db": found[2], "master_punch": punch, "held": held, "gates": gates})
+            if found[0] <= self.CREST_LOSS_DB and held and gates:
+                self.log("master.back-off", name, "kept", {"failed_crest_loss_db": failed[2], "tried": tried})
+                return found
+        bus["fader_db"] = start
+        self.log("master.back-off", name, "dropped: did not work", {"failed_crest_loss_db": failed[2], "tried": tried})
+        return None
 
     # ---------- export: render the recipe as written, check the file written ----------
 

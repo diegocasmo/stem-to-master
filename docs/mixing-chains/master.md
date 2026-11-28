@@ -21,7 +21,14 @@ Goal: reach the profile's loudness at or under -1 dBTP while keeping the kick an
 - **Start:** ceiling `CEILING` -1.3 dB, true peak on, 4x oversampling, lookahead 2 ms, attack 10 ms, release 50 ms, recovery 10 ms. Targets from the profile's `master_integrated_lufs` (-7) down to `master_min_integrated_lufs` (-9) in 0.5 LU steps.
 - **Tool:** `ZL Limiter`.
 - **Needed if:** always.
-- **Worked if:** the first target whose best chain has a worst crest loss at or under `CREST_LOSS_DB` 3.0 dB is kept. If none passes, the quietest target that reached loudness is kept, and its export gate fails.
+- **Worked if:** the first target whose best chain has a worst crest loss at or under `CREST_LOSS_DB` 3.0 dB is kept. If none passes, the quietest target that reached loudness is kept, master.back-off runs, and if it fails too the export gate fails.
+
+### master.back-off
+- **Why:** punch faders aim at the mix plus the trial master's loss, so a drum can end up louder than the master can keep: the clipper takes back what the fader added (000: the last +2 dB of kick bought 0.3 dB of master kick low and cost 1.1 dB of crest loss).
+- **Start:** the fader of the drum with the worst crest loss comes down 1, 2, then 3 dB, no lower than 6 dB under its static balance; master.limit's clip choice runs again at the kept target each time.
+- **Tool:** the drum bus fader.
+- **Needed if:** no target passed the crest loss.
+- **Worked if:** the first step whose master has a worst crest loss at or under `CREST_LOSS_DB`, every punch measure within `HOLD_DB` 0.5 dB of the failed master, and kick and snare at or over their export gates. Else the fader goes back.
 
 ## Export gates
 

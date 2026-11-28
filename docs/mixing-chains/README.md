@@ -29,7 +29,7 @@ Each move is a heading `### <id>`, where `<id>` is exactly the id the engineer l
 5. **context:** on the full mix: kick-keyed ducks, low-mid cut, sub cut, presence, air, top, lead space, kick click, snare crack.
 6. **glue:** drum-bus compression, kept only if punch holds.
 7. **rebalance:** a trial master measures the punch the master costs; the kick and snare faders are set again to targets that add it back.
-8. **master:** drive, clip and limiter, at the profile loudness or a step below it.
+8. **master:** drive, clip and limiter, at the profile loudness or a step below it; if no step keeps the punch, the worst drum's fader comes down.
 9. **export:** render the recipe, write the 24-bit master, check the gates.
 
 ## How to try a move

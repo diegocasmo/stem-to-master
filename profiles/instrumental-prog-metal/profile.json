@@ -21,7 +21,12 @@
         "8000": -16.15
       },
       "side_mid_db": -8.25,
-      "side_mid_below_120hz_db": -14.54
+      "side_mid_below_120hz_db": -14.54,
+      "tilts_db": {
+        "presence": -2.97,
+        "air": -11.26,
+        "top": -8.78
+      }
     },
     {
       "file": "Intervals - neurogenesis.flac",
@@ -40,7 +45,12 @@
         "8000": -17.76
       },
       "side_mid_db": -7.36,
-      "side_mid_below_120hz_db": -11.88
+      "side_mid_below_120hz_db": -11.88,
+      "tilts_db": {
+        "presence": -3.09,
+        "air": -13.59,
+        "top": -9.4
+      }
     },
     {
       "file": "Portraits - Vaguely Western - 02 Glitch.flac",
@@ -59,7 +69,12 @@
         "8000": -19.75
       },
       "side_mid_db": -6.8,
-      "side_mid_below_120hz_db": -12.63
+      "side_mid_below_120hz_db": -12.63,
+      "tilts_db": {
+        "presence": -7.48,
+        "air": -12.89,
+        "top": -8.79
+      }
     }
   ]
 }

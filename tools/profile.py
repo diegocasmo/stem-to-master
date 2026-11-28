@@ -3,11 +3,17 @@ import math
 import sys
 from pathlib import Path
 
+import numpy as np
 import soundfile
 from scipy import signal
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "analyze"))
-from analyze import LOUD_PARTS_LU, loudness, measure
+from analyze import LOUD_PARTS_LU, loud_parts, loudness, measure
+
+import meters
+
+# The engineer's tone balances (upper band minus lower band, dB), as context.md's presence, air and top read them.
+TILTS_HZ = {"presence": ((2000, 4000), (125, 250)), "air": ((8000, 16000), (1000, 4000)), "top": ((11300, 16000), (5600, 11300))}
 
 LOSSLESS = {".flac", ".wav", ".aif", ".aiff"}
 LOUD_FIELDS = ["bands_db", "side_mid_db", "side_mid_below_120hz_db"]
@@ -26,7 +32,10 @@ def reference(path, rate):
     if loud["bands_db"] is None:
         sys.exit(f"{path}: no loud parts to measure")
     loud["bands_db"] = {k: v for k, v in loud["bands_db"].items() if k not in loud["partial_bands"]}
-    return {"file": path.name} | {k: whole[k] for k in WHOLE_FIELDS} | {k: loud[k] for k in LOUD_FIELDS}
+    _, short_term, hop = loudness(audio, rate)
+    spec = meters.spectrum(np.concatenate(loud_parts(audio, rate, short_term, hop)).T, rate)
+    tilts = {k: round(meters.band_db(spec, *upper) - meters.band_db(spec, *lower), 2) for k, (upper, lower) in TILTS_HZ.items()}
+    return {"file": path.name} | {k: whole[k] for k in WHOLE_FIELDS} | {k: loud[k] for k in LOUD_FIELDS} | {"tilts_db": tilts}
 
 
 def build(profile_dir, rate):
@@ -34,13 +43,16 @@ def build(profile_dir, rate):
     if not 3 <= len(files) <= 5:
         sys.exit(f"{profile_dir}/references: needs 3 to 5 lossless files, found {len(files)}")
     out = profile_dir / "profile.json"
-    master = json.loads(out.read_text()).get("master_integrated_lufs") if out.exists() else None
+    # The loudness targets are the owner's choice, not measured: a rebuild keeps them.
+    old = json.loads(out.read_text()) if out.exists() else {}
     profile = {
         "sample_rate": rate,
         "loud_parts": f"3 s short-term windows within {LOUD_PARTS_LU:g} LU of the loudest",
-        "master_integrated_lufs": master,
-        "references": [reference(path, rate) for path in files],
+        "master_integrated_lufs": old.get("master_integrated_lufs"),
     }
+    if "master_min_integrated_lufs" in old:
+        profile["master_min_integrated_lufs"] = old["master_min_integrated_lufs"]
+    profile["references"] = [reference(path, rate) for path in files]
     out.write_text(json.dumps(profile, indent=2, ensure_ascii=False) + "\n")
     return out
 
