@@ -463,7 +463,7 @@ class Engineer:
 
     def stages(self):
         return ["setup_stage", "tracks_stage", "drums_stage", "balance_stage", "context_stage", "glue_stage",
-                "rebalance_stage", "master_stage", "masking_stage", "lowmid_stage"]
+                "rebalance_stage", "master_stage", "masking_stage", "lowmid_stage", "lowband_stage"]
 
     # ---------- recipe helpers ----------
 
@@ -1662,60 +1662,99 @@ class Engineer:
         worst = max(over, key=over.get)
         # The other center sits between the two octaves: a build-up across both is cut where they meet.
         centers = (float(worst), r2(math.sqrt(float(self.LOWMID_OCTAVES[0]) * float(self.LOWMID_OCTAVES[1]))))
+        numbers["centers_hz"] = list(centers)
+        candidates = [("mix", {"id": "mix-bus.lowmid", "plugin": "PeakFilter",
+                               "settings": {"cutoff_frequency_hz": hz, "gain_db": gain, "q": 0.7}},
+                       {"center_hz": hz, "gain_db": gain})
+                      for hz in centers for gain in self.LOWMID_GAINS_DB]
+        self.reference_cut(pool, "mix-bus.lowmid", mixer, master, tone0, numbers, candidates)
+
+    LOWBAND_OCTAVES = ("63", "125")
+    LOWBAND_SHELF = {"cutoff_frequency_hz": 150.0, "gain_db": -1.0, "q": 0.707}
+
+    def lowband_stage(self, pool):
+        """The same reference cut one octave pair lower, at 63 or 125 Hz. Two candidates, to keep the run short. At
+        125 Hz the hard-panned guitar pair carries nearly all of the mix's low side, so a guitar-bus shelf narrows the
+        lows where they come from; at 63 Hz the guitars are already high-passed, so the cut goes on the mix bus."""
+        mixer = self.mixer()
+        mix, master = mixer.render(pool)
+        tone0 = self.reference_bands(master)
+        numbers = {"outside_db": {k: tone0[k]["outside"] for k in self.LOWBAND_OCTAVES if k in tone0}}
+        over = {k: v for k, v in numbers["outside_db"].items() if v > 0}
+        if not over:
+            self.log("mix-bus.lowband", "mix", "dropped: not needed", numbers)
+            return
+        worst = max(over, key=over.get)
+
+        def bell(gain):
+            return ("mix", {"id": "mix-bus.lowband", "plugin": "PeakFilter",
+                            "settings": {"cutoff_frequency_hz": float(worst), "gain_db": gain, "q": 0.7}},
+                    {"bus": "mix", "center_hz": float(worst), "gain_db": gain})
+
+        if worst == "125" and self.has("gtr"):
+            shelf = ("gtr", {"id": "guitars.lowband", "plugin": "LowShelfFilter", "settings": dict(self.LOWBAND_SHELF)},
+                     {"bus": "gtr", "shelf_hz": self.LOWBAND_SHELF["cutoff_frequency_hz"],
+                      "gain_db": self.LOWBAND_SHELF["gain_db"]})
+            candidates = [shelf, bell(-0.5)]
+        else:
+            candidates = [bell(-1.0), bell(-0.5)]
+        self.reference_cut(pool, "mix-bus.lowband", mixer, master, tone0, numbers, candidates)
+
+    def reference_cut(self, pool, move, mixer, master, tone0, numbers, candidates):
+        """Try each (bus, insert, log entry) at the chosen loudness and clip, re-solving the master drive; keep the
+        lowest reference tone that holds, or roll back to the original inserts and master chain."""
         kick_s, snare_s = self.drum_times(mixer)
         p0 = punch_of(master, self.rate, kick_s, snare_s)
         peaks0 = attack_peaks(master, self.rate, kick_s, snare_s)
         width0 = meters.side_mid_db(meters.filtered(master[:, self.dense], self.rate, 500, 8000))
         chain0 = self.recipe["master"]["inserts"]
         clip = next(i["settings"]["threshold_db"] for i in chain0 if i["id"] == "master.clip")
-        inserts = self.recipe["mix"]["inserts"]
         tried, best = [], None
-        numbers |= {"centers_hz": list(centers), "before_punch": p0, "before_peaks_db": peaks0, "tried": tried}
-        for hz in centers:
-            for gain in self.LOWMID_GAINS_DB:
-                insert = {"id": "mix-bus.lowmid", "plugin": "PeakFilter",
-                          "settings": {"cutoff_frequency_hz": hz, "gain_db": gain, "q": 0.7}}
-                inserts.append(insert)
-                trial = self.rendered(pool)
-                inserts.pop()
-                new_mix = trial.node_audio("mix")
-                self._last_drive = chain0[0]["settings"]["gain_db"]
-                entry = {"center_hz": hz, "gain_db": gain}
-                tried.append(entry)
-                try:
-                    out, chain, level = self.trial(new_mix, trial.nodes["mix"][0], clip_db=clip)
-                except RuntimeError as error:
-                    entry["error"] = str(error)[:120]
-                    continue
-                p = punch_of(out, self.rate, kick_s, snare_s)
-                loss = self.crest_loss(new_mix, out, kick_s, snare_s)
-                peaks = attack_peaks(out, self.rate, kick_s, snare_s)
-                width = meters.side_mid_db(meters.filtered(out[:, self.dense], self.rate, 500, 8000))
-                tone = self.reference_bands(out)
-                scored = [k for k in tone0 if max(tone0[k]["value"], tone[k]["value"]) >= -40]
-                distances = [r2(sum(abs(bands[k]["outside"]) for k in scored)) for bands in (tone0, tone)]
-                growth = max((abs(tone[k]["outside"]) - abs(tone0[k]["outside"]) for k in scored), default=0.0)
-                peak = meters.true_peak_db(out)
-                entry |= {"master_punch": p, "crest_loss_db": loss, "peaks_db": peaks, "reference_tone": distances,
-                          "worst_octave_growth_db": r2(growth), "width_db": r2(width), "true_peak_db": r2(peak)}
-                # Prominence and the absolute hit peaks both hold: a low-mid cut can lift a drum's prominence while
-                # taking its body out of the hit.
-                ok = (bool(scored) and distances[0] - distances[1] >= self.LOWMID_TONE_GAIN_DB
-                      and growth <= self.LOWMID_OCTAVE_GROWTH_DB
-                      and all(p[k] is not None and p[k] >= p0[k] - HOLD_DB for k in peaks0)
-                      and all(peaks.get(k, -200) >= v - HOLD_DB for k, v in peaks0.items())
-                      and self.master_punch_ok(p) and max(loss.values(), default=0) <= self.CREST_LOSS_DB
-                      and peak <= self.TARGET_TP and width >= max(width0 - HOLD_DB, self.MIN_SIDE_MID_DB)
-                      and abs(level - self.TARGET_LUFS) <= 0.05)
-                entry["ok"] = ok
-                if ok and (best is None or distances[1] < best[0]):
-                    best = (distances[1], insert, chain)
+        numbers |= {"before_punch": p0, "before_peaks_db": peaks0, "tried": tried}
+        for target, insert, entry in candidates:
+            inserts = self.recipe["mix"]["inserts"] if target == "mix" else self.bus(target).setdefault("inserts", [])
+            inserts.append(insert)
+            trial = self.rendered(pool)
+            inserts.pop()
+            new_mix = trial.node_audio("mix")
+            self._last_drive = chain0[0]["settings"]["gain_db"]
+            entry = dict(entry)
+            tried.append(entry)
+            try:
+                out, chain, level = self.trial(new_mix, trial.nodes["mix"][0], clip_db=clip)
+            except RuntimeError as error:
+                entry["error"] = str(error)[:120]
+                continue
+            p = punch_of(out, self.rate, kick_s, snare_s)
+            loss = self.crest_loss(new_mix, out, kick_s, snare_s)
+            peaks = attack_peaks(out, self.rate, kick_s, snare_s)
+            width = meters.side_mid_db(meters.filtered(out[:, self.dense], self.rate, 500, 8000))
+            tone = self.reference_bands(out)
+            scored = [k for k in tone0 if max(tone0[k]["value"], tone[k]["value"]) >= -40]
+            distances = [r2(sum(abs(bands[k]["outside"]) for k in scored)) for bands in (tone0, tone)]
+            growth = max((abs(tone[k]["outside"]) - abs(tone0[k]["outside"]) for k in scored), default=0.0)
+            peak = meters.true_peak_db(out)
+            entry |= {"master_punch": p, "crest_loss_db": loss, "peaks_db": peaks, "reference_tone": distances,
+                      "worst_octave_growth_db": r2(growth), "width_db": r2(width), "true_peak_db": r2(peak)}
+            # Prominence and the absolute hit peaks both hold: a low cut can lift a drum's prominence while taking its
+            # body out of the hit.
+            ok = (bool(scored) and distances[0] - distances[1] >= self.LOWMID_TONE_GAIN_DB
+                  and growth <= self.LOWMID_OCTAVE_GROWTH_DB
+                  and all(p[k] is not None and p[k] >= p0[k] - HOLD_DB for k in peaks0)
+                  and all(peaks.get(k, -200) >= v - HOLD_DB for k, v in peaks0.items())
+                  and self.master_punch_ok(p) and max(loss.values(), default=0) <= self.CREST_LOSS_DB
+                  and peak <= self.TARGET_TP and width >= max(width0 - HOLD_DB, self.MIN_SIDE_MID_DB)
+                  and abs(level - self.TARGET_LUFS) <= 0.05)
+            entry["ok"] = ok
+            if ok and (best is None or distances[1] < best[0]):
+                best = (distances[1], target, insert, chain)
         if best is None:
-            self.log("mix-bus.lowmid", "mix", "dropped: did not work", numbers)
+            self.log(move, "mix", "dropped: did not work", numbers)
             return
-        inserts.append(best[1])
-        self.recipe["master"]["inserts"] = best[2]
-        self.log("mix-bus.lowmid", "mix", "kept", numbers | {"kept": best[1]["settings"]})
+        _, target, insert, chain = best
+        (self.recipe["mix"]["inserts"] if target == "mix" else self.bus(target).setdefault("inserts", [])).append(insert)
+        self.recipe["master"]["inserts"] = chain
+        self.log(move, target, "kept", numbers | {"kept": insert["settings"]})
 
     # ---------- export: render the recipe as written, check the file written ----------
 

@@ -2578,6 +2578,17 @@
      "q": 0.7
     }
    }
+  },
+  {
+   "move": "mix-bus.lowband",
+   "target": "mix",
+   "outcome": "dropped: not needed",
+   "numbers": {
+    "outside_db": {
+     "63": 0.0,
+     "125": -1.97
+    }
+   }
   }
  ]
 }

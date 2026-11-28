@@ -844,6 +844,15 @@
      "gain_db": -1.5,
      "q": 0.7
     }
+   },
+   {
+    "id": "mix-bus.lowband",
+    "plugin": "PeakFilter",
+    "settings": {
+     "cutoff_frequency_hz": 63.0,
+     "gain_db": -1.0,
+     "q": 0.7
+    }
    }
   ]
  },
@@ -853,7 +862,7 @@
     "id": "master.drive",
     "plugin": "Gain",
     "settings": {
-     "gain_db": 3.2694
+     "gain_db": 3.579
     }
    },
    {
@@ -3128,6 +3137,101 @@
     "kept": {
      "cutoff_frequency_hz": 500.0,
      "gain_db": -1.5,
+     "q": 0.7
+    }
+   }
+  },
+  {
+   "move": "mix-bus.lowband",
+   "target": "mix",
+   "outcome": "kept",
+   "numbers": {
+    "outside_db": {
+     "63": 1.14,
+     "125": 0.0
+    },
+    "before_punch": {
+     "kick_low": 11.29,
+     "kick_tail": -9.01,
+     "kick_click": 4.52,
+     "snare_body": 11.24,
+     "snare_crack": 7.28
+    },
+    "before_peaks_db": {
+     "kick_low": -2.52,
+     "kick_click": -15.02,
+     "snare_body": -5.0,
+     "snare_crack": -12.07
+    },
+    "tried": [
+     {
+      "bus": "mix",
+      "center_hz": 63.0,
+      "gain_db": -1.0,
+      "master_punch": {
+       "kick_low": 11.34,
+       "kick_tail": -9.25,
+       "kick_click": 4.56,
+       "snare_body": 11.13,
+       "snare_crack": 7.19
+      },
+      "crest_loss_db": {
+       "kick_low": 1.38,
+       "kick_click": 1.25,
+       "snare_body": 2.5,
+       "snare_crack": 2.95
+      },
+      "peaks_db": {
+       "kick_low": -2.83,
+       "kick_click": -14.69,
+       "snare_body": -4.93,
+       "snare_crack": -11.81
+      },
+      "reference_tone": [
+       1.24,
+       0.75
+      ],
+      "worst_octave_growth_db": 0.0,
+      "width_db": -2.03,
+      "true_peak_db": -1.22,
+      "ok": true
+     },
+     {
+      "bus": "mix",
+      "center_hz": 63.0,
+      "gain_db": -0.5,
+      "master_punch": {
+       "kick_low": 11.26,
+       "kick_tail": -9.16,
+       "kick_click": 4.54,
+       "snare_body": 11.17,
+       "snare_crack": 7.27
+      },
+      "crest_loss_db": {
+       "kick_low": 1.55,
+       "kick_click": 1.27,
+       "snare_body": 2.45,
+       "snare_crack": 2.87
+      },
+      "peaks_db": {
+       "kick_low": -2.67,
+       "kick_click": -14.87,
+       "snare_body": -4.9,
+       "snare_crack": -11.89
+      },
+      "reference_tone": [
+       1.24,
+       0.95
+      ],
+      "worst_octave_growth_db": 0.0,
+      "width_db": -2.04,
+      "true_peak_db": -1.22,
+      "ok": true
+     }
+    ],
+    "kept": {
+     "cutoff_frequency_hz": 63.0,
+     "gain_db": -1.0,
      "q": 0.7
     }
    }
