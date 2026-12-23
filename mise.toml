@@ -1,3 +1,8 @@
 [tools]
 python = "3.14.10"
 uv = "0.13.7"
+
+[env]
+# Without it uv keeps any .venv that fits requires-python after the pin moves.
+# The guard keeps activated shells from failing before Python is installed.
+UV_PYTHON = { value = "{% if tools.python is defined %}{{tools.python.path}}/bin/python3{% endif %}", tools = true }
